@@ -33,6 +33,9 @@ baseline.**
   checked against what the sandbox received.
 - **Tools without parameters.** Models were shown a single opaque `kwargs` argument.
   Every tool now has named parameters such as `to`, `subject` and `body`.
+- **False loop findings with LangGraph.** One model turn was counted as about six
+  iterations, so an ordinary agent could be reported for a runaway loop (ASI08). Turns
+  are now counted once.
 - **Google ADK and Semantic Kernel agents failed every scenario** when the factory
   returned the SDK's own agent, as documented. The adapters now run it.
 - The bundled `examples/vulnerable_agent.py` did nothing when run through the CLI, and
