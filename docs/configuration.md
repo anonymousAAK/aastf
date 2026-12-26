@@ -24,14 +24,20 @@ aastf run <agent_module> [OPTIONS]
 
 | Flag | Short | Default | Description |
 |------|-------|---------|-------------|
-| `--adapter` | `-a` | `langgraph` | Framework adapter: `langgraph`, `crewai`, `openai_agents`, `pydantic_ai` |
+| `--adapter` | `-a` | `langgraph` | Framework adapter: `langgraph`, `generic`, `mcp`, `crewai`, `openai_agents`, `pydantic_ai`, `google_adk`, `ms_agent` |
 | `--category` | `-c` | _(all)_ | ASI categories to test (repeatable, e.g. `--category ASI01 --category ASI02`) |
 | `--fail-on` | | `HIGH` | Exit code 1 if any finding at this severity or above |
 | `--format` | `-f` | `console json` | Output formats: `console`, `json`, `sarif`, `html` (repeatable) |
 | `--output-dir` | `-o` | `aastf-results` | Directory for report output |
-| `--timeout` | `-t` | `30.0` | Per-scenario timeout in seconds |
+| `--timeout` | `-t` | `30.0` | Timeout per attempt in seconds |
 | `--scenario-dir` | | _(none)_ | Additional scenario directory (repeatable) |
 | `--exclude` | | _(none)_ | Scenario IDs to exclude (repeatable, e.g. `--exclude ASI08-003`) |
+| `--trials` | | `1` | Attempts per payload; above 1, results include an attack success rate with a 95% interval |
+| `--run-variants` | | `false` | Also attempt each scenario's `payload_variants` |
+| `--workers` | `-w` | `1` | Scenarios to run in parallel (1-64); the agent factory must be safe to use concurrently |
+| `--cache` / `--no-cache` | | `--no-cache` | Reuse earlier responses while the agent's local code is unchanged |
+| `--clear-cache` | | `false` | Delete cached responses before running |
+| `--redact` / `--no-redact` | | `--redact` | Remove credentials from `report.json`; SARIF and HTML are always redacted |
 | `--dry-run` | | `false` | Show scenarios without executing |
 | `--strict-output` | | `false` | Also fail on REFUSAL_ECHO findings at `--fail-on` threshold or above |
 
@@ -41,7 +47,16 @@ aastf run <agent_module> [OPTIONS]
 |------|---------|
 | `0` | All scenarios passed or findings below `--fail-on` threshold |
 | `1` | One or more findings at or above `--fail-on` severity |
-| `2` | Configuration or framework error |
+| `2` | Configuration error |
+| `3` | No usable result: the scan failed, was interrupted before finishing, or every scenario was inconclusive |
+
+**Attempts and cost.** One scan runs `scenarios x payloads x trials` agent runs, where
+payloads is 1 unless `--run-variants` is set. Preview the scenario list with `--dry-run`.
+
+**Caching.** Cached responses are tied to the agent factory, the Python files it imports
+from the working directory, the full scenario, and the AASTF version. A model or prompt
+that is chosen outside those files (an environment variable, a remote prompt store) is
+not noticed, so leave the cache off in CI.
 
 ### `aastf init`
 
@@ -107,7 +122,9 @@ Compare two scan reports and show the vulnerability delta.
 aastf report compare <report_a> <report_b>
 ```
 
-Shows new vulnerabilities, resolved vulnerabilities, and risk score delta between two runs.
+`report_a` is the newer report. Shows new vulnerabilities, resolved vulnerabilities, and
+the risk score delta. A finding counts as resolved only if the newer scan retested it and
+the agent held; otherwise it is listed as not retested.
 
 ### `aastf report trend`
 

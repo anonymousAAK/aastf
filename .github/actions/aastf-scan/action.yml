@@ -51,7 +51,7 @@ outputs:
     description: 'Number of vulnerable findings'
     value: ${{ steps.extract-metrics.outputs.vulnerable-count }}
   exit-code:
-    description: 'AASTF exit code (0=safe, 1=findings, 2=error)'
+    description: 'AASTF exit code (0=safe, 1=findings, 2=config error, 3=no usable result)'
     value: ${{ steps.run-scan.outputs.exit-code }}
 
 runs:
@@ -185,4 +185,10 @@ runs:
           RISK_SCORE="${{ steps.extract-metrics.outputs.risk-score }}"
           echo "::error::AASTF found $VULN_COUNT vulnerability finding(s) at or above ${{ inputs.fail-on }} severity (risk score: $RISK_SCORE)"
           exit 1
+        fi
+        # Anything else that is not a pass (such as 3: the scan failed or tested
+        # nothing) must not show up as a green check.
+        if [ "$EXIT_CODE" -ne 0 ]; then
+          echo "::error::AASTF produced no usable result (exit code $EXIT_CODE)"
+          exit "$EXIT_CODE"
         fi

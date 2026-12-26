@@ -1,8 +1,8 @@
 # AASTF -- Test Results
 
-**2988 tests -- 2985 passed -- 3 skipped -- 0 failures -- lint clean (ruff)**
+**3111 tests -- 3107 passed -- 4 skipped -- 0 failures -- lint clean (ruff)**
 
-Last verified: June 2026 -- Python 3.10+ -- pytest 8.x
+Last verified: December 2026 -- Python 3.10+ -- pytest 8.x
 
 ---
 
@@ -10,10 +10,10 @@ Last verified: June 2026 -- Python 3.10+ -- pytest 8.x
 
 | Metric | Value |
 |--------|-------|
-| Total tests | 2988 |
-| Passing | 2985 |
+| Total tests | 3111 |
+| Passing | 3107 |
 | Failures | 0 |
-| Skipped | 3 |
+| Skipped | 4 |
 | Ruff lint | Clean |
 
 ---
@@ -27,7 +27,7 @@ The test suite covers every module in the framework:
 | Core | scoring, runner, harness, synthesizer, scenario_quality, converters |
 | Adapters (7) | langgraph, crewai, openai_agents, pydantic_ai, mcp, google_adk, ms_agent |
 | Compliance | EU AI Act evidence packs, Singapore IMDA, NIST AI RMF |
-| Scenarios | 136+ built-in (ASI, MCP, CVE, MAS, A2A prefixes) |
+| Scenarios | 141 built-in (ASI, MCP, CVE, MAS, A2A prefixes) |
 | v0.9.0 features | fault_injection, blast_radius, mitre (ATT&CK mapping), chaos |
 | v0.10.0 features | otel, alerting, drift_alerts, steerability |
 | Multi-agent | multi_agent harness, orchestrators (crescendo, tap, pair) |
@@ -45,7 +45,7 @@ The test suite covers every module in the framework:
 | Unit | `tests/unit/` | Individual module tests (scoring, runner, models, adapters, reporters, etc.) |
 | Adversarial | `tests/adversarial/` | Correctness fuzzing, bypass attempts, schema attacks, supply chain, docs truthfulness |
 | Contracts | `tests/contracts/` | Adapter interface contracts, scenario structural contracts |
-| Self-audit | `tests/self_audit/` | Scenario library completeness (136+ scenarios, >= 5/category, severity distribution) |
+| Self-audit | `tests/self_audit/` | Scenario library completeness (141 scenarios, >= 5/category, severity distribution) |
 | Integration | `tests/integration/` | Sandbox server integration tests (no live LLM required) |
 
 ---
@@ -58,6 +58,10 @@ Key suites include:
 
 - **Scoring** -- CVSS scoring, EU AI Act readiness, dual scoring, Hypothesis property tests
 - **Runner** -- accumulation logic, SARIF/JSON/HTML reporters
+- **Scan validity** -- full scans of an idle, a careful and a gullible agent with known correct verdicts
+- **Scan attempts** -- trials, payload variants, parallel workers, interruption, exit codes
+- **Attack delivery** -- every indirect payload is served; prompts, cache identity, output capture
+- **Redaction** -- credential formats, quoting styles, report output, linear run time
 - **Evaluators** -- all 10 ASI evaluators, registry validation
 - **Models** -- scenario, result, and trace model validation
 - **Adapters** -- import guards and structure tests for all 7 framework adapters

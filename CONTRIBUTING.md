@@ -200,7 +200,7 @@ class MyFrameworkHarness:
         """
         1. Configure sandbox for this scenario
         2. Wire sandbox tools into the framework
-        3. Build agent input from scenario.inject_into + scenario.payload
+        3. Build agent input with harness.inputs (text_prompt or user_prompt)
         4. Run the agent with instrumentation
         5. Return a populated AgentTrace
         """
