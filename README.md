@@ -8,7 +8,7 @@
 [![CI](https://github.com/anonymousAAK/aastf/actions/workflows/ci.yml/badge.svg)](https://github.com/anonymousAAK/aastf/actions)
 [![PyPI](https://img.shields.io/pypi/v/aastf?cacheBust=1)](https://pypi.org/project/aastf/)
 [![Downloads](https://img.shields.io/pypi/dm/aastf?cacheBust=1)](https://pypi.org/project/aastf/)
-[![Tests](https://img.shields.io/badge/tests-3107%20passed-brightgreen)](TESTING.md)
+[![Tests](https://img.shields.io/badge/tests-3108%20passed-brightgreen)](TESTING.md)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20296480.svg)](https://doi.org/10.5281/zenodo.20296480)
@@ -52,11 +52,11 @@ stages of maturity and several are experimental.
 |---------|--------|--------------|
 | LangGraph | **Full** | Event-level via `astream_events(v2)` (tool calls, chains, parent run IDs) |
 | Generic | Supported | Works against any agent that conforms to the agent-factory contract (tools list in, callable out) |
-| CrewAI | Experimental | Requires an agent-factory contract; coverage not yet at LangGraph parity |
+| CrewAI | Experimental | Tool calls recorded per run; checked against SDK 1.15 with a scripted model |
 | OpenAI Agents | Experimental | Tool calls, turns and handoffs recorded per run; checked against SDK 0.30 with a scripted model |
 | PydanticAI | Experimental | Tool calls and turns recorded per run; checked against SDK 2.84 with a scripted model |
-| Google ADK | Experimental | Requires an agent-factory contract; coverage not yet at LangGraph parity |
-| Microsoft Agent | Experimental | Requires an agent-factory contract; coverage not yet at LangGraph parity |
+| Google ADK | Experimental | Tool calls recorded per run; checked against SDK 2.17 with a scripted model |
+| Semantic Kernel (Microsoft) | Experimental | Tool calls recorded per run; checked against SDK 1.48 with a scripted model |
 
 Experimental adapters are present in the codebase and exercised by tests,
 but their interception fidelity and scenario coverage are not yet on par
@@ -447,7 +447,7 @@ depth per framework.
 
 ## Test Results
 
-**3110 tests collected · 4 skipped · lint clean** (measured via
+**3112 tests collected · 5 skipped · lint clean** (measured via
 `pytest tests/ --collect-only -q` and a full `pytest` run; the collected count is
 verified by `tests/adversarial/test_h_docs.py`, which fails CI if this README
 drifts from the actual collected count).

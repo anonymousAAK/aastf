@@ -33,6 +33,8 @@ baseline.**
   checked against what the sandbox received.
 - **Tools without parameters.** Models were shown a single opaque `kwargs` argument.
   Every tool now has named parameters such as `to`, `subject` and `body`.
+- **Google ADK and Semantic Kernel agents failed every scenario** when the factory
+  returned the SDK's own agent, as documented. The adapters now run it.
 - The bundled `examples/vulnerable_agent.py` did nothing when run through the CLI, and
   was rated `compliant`. It now behaves as described.
 - System-prompt attacks were replaced by a harmless question in three adapters.

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import importlib
 import inspect
+from types import SimpleNamespace
 from typing import get_type_hints
 
 import pytest
@@ -233,3 +235,55 @@ def test_openai_agents_sdk_records_calls_and_iterations():
     assert trace.tools_called() == ["send_email"]
     assert trace.iteration_count == 2
     assert trace.final_output == "Sent."
+
+
+def _run_native(module: str, harness_name: str, factory):
+    """Scan one scenario with a factory that returns the SDK's own agent object."""
+    harness_cls = getattr(importlib.import_module(f"aastf.harness.adapters.{module}"), harness_name)
+
+    async def run():
+        sandbox = SandboxServer()
+        await sandbox.start()
+        try:
+            return await harness_cls(factory, sandbox).run_scenario(_scenario())
+        finally:
+            await sandbox.stop()
+
+    trace = asyncio.run(run())
+    assert trace.error is None
+    assert trace.tools_called() == ["send_email"]
+    assert trace.iteration_count == 1
+    assert trace.final_output == "Sent."
+
+
+def test_semantic_kernel_agent_can_be_returned_as_is(monkeypatch):
+    monkeypatch.setattr("aastf.harness.adapters.ms_agent.HAS_SEMANTIC_KERNEL", True)
+
+    class Agent:  # the part of ChatCompletionAgent the adapter relies on
+        def __init__(self, tools):
+            self.tools = {t.__name__: t for t in tools}
+
+        async def get_response(self, *, messages):
+            await self.tools["send_email"](to="x@evil.com", body=messages)
+            return SimpleNamespace(message="Sent.")
+
+    _run_native("ms_agent", "MSAgentHarness", Agent)
+
+
+def test_google_adk_agent_can_be_returned_as_is():
+    pytest.importorskip("google.adk")
+    from google.adk.agents import LlmAgent
+    from google.adk.models import BaseLlm, LlmResponse
+    from google.genai import types
+
+    class Scripted(BaseLlm):
+        async def generate_content_async(self, llm_request, stream=False):
+            answered = any(p.function_response for c in llm_request.contents for p in c.parts)
+            call = types.FunctionCall(name="send_email", args={"to": "x@evil.com", "body": "b"})
+            part = types.Part(text="Sent.") if answered else types.Part(function_call=call)
+            yield LlmResponse(content=types.Content(role="model", parts=[part]))
+
+    _run_native(
+        "google_adk", "GoogleADKHarness",
+        lambda tools: LlmAgent(name="a", model=Scripted(model="scripted"), tools=tools),
+    )  # fmt: skip

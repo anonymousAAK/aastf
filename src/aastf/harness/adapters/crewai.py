@@ -37,7 +37,10 @@ class CrewAIHarness:
     Harness for CrewAI agents.
 
     crew_factory: callable(tools: list) -> Crew
-    The factory receives AASTF-instrumented tools and returns a Crew.
+    The factory receives AASTF-instrumented async functions and returns a Crew.
+    CrewAI only accepts its own tool objects, so wrap each function first:
+    ``crewai.tools.tool(fn.__name__)(fn)``. The attack or task text is passed to
+    ``kickoff`` as the ``{topic}`` input, so a task description must include it.
     """
 
     def __init__(

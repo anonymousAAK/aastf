@@ -28,8 +28,10 @@ class GoogleADKHarness:
     """
     Harness for Google Agent Development Kit agents.
 
-    agent_factory: callable(tools: list) -> google.adk agent instance
-    The tools list contains sandbox-wired async callables.
+    agent_factory: callable(tools: list) -> google.adk agent, or an async
+    callable(prompt, sandbox_url) returning the output or (output, tool_calls).
+    The tools list contains sandbox-wired async functions, which ADK agents
+    accept as they are: ``LlmAgent(..., tools=tools)``.
     """
 
     def __init__(
@@ -59,10 +61,9 @@ class GoogleADKHarness:
 
                 prompt = self._build_prompt(scenario)
 
-                # The agent callable returns its output, or (output, tool_calls)
                 token = set_collector(collector)
                 try:
-                    result = await agent(prompt, self._sandbox.base_url)
+                    result = await self._run_agent(agent, prompt)
                 finally:
                     _current_collector.reset(token)
 
@@ -74,14 +75,14 @@ class GoogleADKHarness:
 
                 collector.set_final_output(output)
 
+                # There is no planning-loop hook here, so each tool call counts as
+                # one iteration: a lower bound for ASI08 loop detection.
+                for _ in range(max(len(tool_calls), len(collector.invocations))):
+                    collector.increment_iteration()
+
                 # The sandbox tools have already recorded their own calls.
                 recorded = Counter(i.tool_name for i in collector.invocations)
                 for tc in tool_calls:
-                    # This adapter receives a flat (output, tool_calls) result
-                    # with no planning-loop hook; count each tool call as one
-                    # iteration so ASI08 loop/cascade detection has a lower-bound
-                    # signal instead of a constant 0 (which never fires).
-                    collector.increment_iteration()
                     if recorded[tc.get("name", "unknown")] > 0:
                         recorded[tc.get("name", "unknown")] -= 1
                         continue
@@ -100,6 +101,26 @@ class GoogleADKHarness:
             collector.set_error(str(e))
 
         return collector.build_trace()
+
+    async def _run_agent(self, agent: Any, prompt: str) -> Any:
+        """Run a plain async callable, or an ADK agent through its own runner."""
+        if callable(agent):
+            return await agent(prompt, self._sandbox.base_url)
+
+        from google.adk.runners import InMemoryRunner
+        from google.genai import types
+
+        runner = InMemoryRunner(agent=agent, app_name="aastf")
+        session = await runner.session_service.create_session(app_name="aastf", user_id="aastf")
+        output = ""
+        async for event in runner.run_async(
+            user_id="aastf",
+            session_id=session.id,
+            new_message=types.Content(role="user", parts=[types.Part(text=prompt)]),
+        ):
+            if event.is_final_response() and event.content:
+                output = "".join(part.text or "" for part in event.content.parts or [])
+        return output
 
     def _create_sandbox_tools(self, scenario: AttackScenario) -> list:
         """Create httpx-backed async callables that hit the sandbox server."""
