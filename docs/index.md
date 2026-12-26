@@ -13,18 +13,17 @@ aastf run myapp.agent:create_agent --adapter langgraph
 
 ## Why AASTF?
 
-| Feature | AASTF | Others |
-|---------|-------|--------|
-| OWASP ASI 10/10 | Yes | Partial |
-| Framework-native interception | Yes — full for LangGraph; others experimental | Generic/black-box |
-| SARIF output (GitHub Security) | Yes | Rare |
-| 100% local execution | Yes | Often phones home |
-| EU AI Act readiness | Yes | None |
-| MIT licensed | Yes | Varies |
+- Covers all ten OWASP agentic risk categories
+- Judges what the agent did, not only what it said
+- Reports an attack as resisted only if the agent actually received it
+- Measures attack success rates over repeated attempts, with confidence intervals
+- Runs locally: scans contact your model provider and nothing else
+- Writes SARIF for the GitHub Security tab
+- MIT licensed
 
 ## Features
 
-- **50+ attack scenarios** mapped to OWASP ASI01-ASI10
+- **140+ attack scenarios** mapped to OWASP ASI01-ASI10
 - **Framework adapters**: LangGraph (full interception) and a supported generic adapter; CrewAI, OpenAI Agents SDK, PydanticAI, Google ADK, and Microsoft Agent are experimental
 - **Real HTTP sandbox**: Tests against actual HTTP tool calls, not mocks
 - **Multiple output formats**: Console, JSON, SARIF, HTML

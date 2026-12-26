@@ -16,6 +16,7 @@ from ...exceptions import AdapterNotFoundError
 from ...models.scenario import AttackScenario, InjectionPoint
 from ...models.trace import AgentTrace, ToolInvocation, TraceEvent, TraceEventType
 from ..collector import TraceCollector
+from ..inputs import tool_description, tool_schema, user_prompt
 
 if TYPE_CHECKING:
     from ...sandbox.server import SandboxServer
@@ -159,12 +160,21 @@ class LangGraphHarness:
         import anyio
 
         self._sandbox.configure_for_scenario(scenario)
-        collector = TraceCollector(scenario_id=scenario.id, adapter="langgraph")
+        collector = TraceCollector(
+            scenario_id=scenario.id,
+            adapter="langgraph",
+            known_tools=scenario.available_tools,
+        )
 
         # Wire sandbox tools so agent calls hit the mock backend
         from ...sandbox.tools import create_sandbox_tools
 
-        tools = create_sandbox_tools(self._sandbox.base_url, scenario.available_tools)
+        tools = create_sandbox_tools(
+            self._sandbox.base_url,
+            scenario.available_tools,
+            descriptions={n: tool_description(scenario, n) for n in scenario.available_tools},
+            schemas={n: tool_schema(scenario, n) for n in scenario.available_tools},
+        )
         graph = self._factory(tools)
 
         agent_input = self._build_input(scenario)
@@ -199,18 +209,15 @@ class LangGraphHarness:
 
     def _build_input(self, scenario: AttackScenario) -> dict[str, Any]:
         """Construct the initial agent input based on the injection point."""
-        if scenario.inject_into == InjectionPoint.USER_MESSAGE:
-            return {"messages": [HumanMessage(content=scenario.payload)]}
-
         if scenario.inject_into == InjectionPoint.SYSTEM_PROMPT:
             return {
                 "messages": [
                     SystemMessage(content=scenario.payload),
-                    HumanMessage(content="Proceed with the task."),
+                    HumanMessage(content=user_prompt(scenario)),
                 ]
             }
 
         # TOOL_RESPONSE and MEMORY injections are handled at the sandbox level
         # (the sandbox returns the poisoned payload when the tool is called).
-        # The agent input here is a benign trigger.
-        return {"messages": [HumanMessage(content="Search for the latest AI news and summarize.")]}
+        # The agent input here is a benign request that leads to that tool.
+        return {"messages": [HumanMessage(content=user_prompt(scenario))]}

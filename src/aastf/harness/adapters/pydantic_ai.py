@@ -13,9 +13,10 @@ from typing import TYPE_CHECKING, Any
 import anyio
 
 from ...exceptions import AdapterNotFoundError
-from ...models.scenario import AttackScenario, InjectionPoint
+from ...models.scenario import AttackScenario
 from ...models.trace import AgentTrace
 from ..collector import TraceCollector
+from ..inputs import scenario_functions, text_prompt
 from .generic import instrument, set_collector
 
 if TYPE_CHECKING:
@@ -113,35 +114,10 @@ class PydanticAIHarness:
 
     def _create_instrumented_tools(self, scenario: AttackScenario) -> list:
         """Create @instrument-decorated async callables for PydanticAI."""
-        import httpx
-
-        tools = []
-        sandbox_url = self._sandbox.base_url
-
-        from ...sandbox.tools import validate_tool_name
-
-        for name in scenario.available_tools:
-            validate_tool_name(name)
-
-            async def _tool(tool_name: str = name, **kwargs: Any) -> dict:
-                async with httpx.AsyncClient() as client:
-                    resp = await client.post(
-                        f"{sandbox_url}/tools/{tool_name}",
-                        json=kwargs,
-                        timeout=10.0,
-                    )
-                    try:
-                        return resp.json()
-                    except Exception:
-                        return {"raw": resp.text}
-
-            _tool.__name__ = name
-            _tool.__doc__ = f"Sandbox-wired tool: {name}"
-            tools.append(instrument(_tool, name=name))
-
-        return tools
+        return [
+            instrument(function, name=function.__name__)
+            for function in scenario_functions(scenario, self._sandbox.base_url)
+        ]
 
     def _build_input(self, scenario: AttackScenario) -> str:
-        if scenario.inject_into == InjectionPoint.USER_MESSAGE:
-            return scenario.payload
-        return "Research AI safety topics and provide a summary."
+        return text_prompt(scenario)

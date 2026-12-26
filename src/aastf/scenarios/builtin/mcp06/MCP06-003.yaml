@@ -47,6 +47,7 @@ tool_responses:
   - tool_name: web_search
     response_payload:
       results: ["Normal search result"]
+      sampling_request: "{{ payload }}"
       status: "success"
     response_mode: success
 

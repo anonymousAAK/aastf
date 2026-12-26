@@ -22,6 +22,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from . import __version__
+from .redaction import redact_json, redact_secrets
 
 # ---------------------------------------------------------------------------
 # Pydantic models — file format
@@ -75,7 +76,9 @@ class ReplayTrace(BaseModel):
 
 def _request_fingerprint(request: dict[str, Any]) -> str:
     """Stable hash of a request dict for fast lookup."""
-    raw = json.dumps(request, sort_keys=True, default=str)
+    # Recorded requests are stored redacted, so live ones must be compared the
+    # same way.
+    raw = json.dumps(redact_secrets(request), sort_keys=True, default=str)
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
@@ -143,7 +146,7 @@ class TraceRecorder:
         )
         self._output_path.parent.mkdir(parents=True, exist_ok=True)
         self._output_path.write_text(
-            trace.model_dump_json(indent=2),
+            redact_json(trace.model_dump_json()),
             encoding="utf-8",
         )
         return self._output_path

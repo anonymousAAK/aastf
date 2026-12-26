@@ -51,7 +51,7 @@ jobs:
 | `sarif-path` | Path to the SARIF report file |
 | `risk-score` | Overall risk score (0-100) |
 | `vulnerable-count` | Number of vulnerable findings |
-| `exit-code` | AASTF exit code: `0` = safe, `1` = findings above threshold, `2` = error |
+| `exit-code` | AASTF exit code: `0` = safe, `1` = findings above threshold, `2` = configuration error, `3` = no usable result |
 
 ## Examples
 

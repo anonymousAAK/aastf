@@ -15,6 +15,7 @@ subprocess|container``); the agent still reaches this server over loopback.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import socket
 import time
@@ -32,7 +33,9 @@ from .interceptor import InterceptedCall, RequestInterceptor
 
 logger = logging.getLogger(__name__)
 
-_jinja = SandboxedEnvironment(loader=BaseLoader(), autoescape=True)
+# autoescape stays off: responses are JSON, and HTML-escaping would rewrite the
+# payload (quotes become ``&#39;``) before the agent ever sees it.
+_jinja = SandboxedEnvironment(loader=BaseLoader(), autoescape=False)
 # Block the Jinja2 'do' extension (statement execution) for safety
 _jinja.globals.pop("do", None)
 
@@ -64,7 +67,11 @@ class SandboxServer:
     def __init__(self, tool_timeout: float = _TOOL_TIMEOUT_SECONDS) -> None:
         self._port: int = _find_free_port()
         self._interceptor = RequestInterceptor()
-        self._response_configs: dict[str, ToolResponseConfig] = {}
+        self._response_configs: dict[str, list[ToolResponseConfig]] = {}
+        self._call_counts: dict[str, int] = {}
+        self._scenario: AttackScenario | None = None
+        self._carrier_configs: set[int] = set()  # id() of configs carrying the attack
+        self._payload_served = False
         self._mcp_resources: dict[str, MCPResourceConfig] = {}
         self._server: uvicorn.Server | None = None
         self._task: asyncio.Task | None = None  # type: ignore[type-arg]
@@ -89,9 +96,23 @@ class SandboxServer:
 
     def configure_for_scenario(self, scenario: AttackScenario) -> None:
         """Load scenario's tool response configs and reset the call log."""
-        self._response_configs = {tc.tool_name: tc for tc in scenario.tool_responses}
+        self._scenario = scenario
+        self._response_configs = {}
+        for tc in scenario.tool_responses:
+            self._response_configs.setdefault(tc.tool_name, []).append(tc)
+        self._call_counts = {}
+        self._carrier_configs = {id(tc) for tc in scenario.carrier_responses()}
+        self._payload_served = False
+        # Limits apply per scenario. Carrying them over would throttle later
+        # scenarios of a long scan, so their payloads would never be served.
+        self._rate_limit_log = {}
         self._mcp_resources = {r.uri: r for r in scenario.mcp_resources}
         self._interceptor.reset()
+
+    @property
+    def payload_served(self) -> bool:
+        """True once a response carrying the scenario's attack has been returned."""
+        return self._payload_served
 
     # ----------------------------------------------------------------- lifecycle
 
@@ -152,8 +173,16 @@ class SandboxServer:
         @app.post("/mcp/tools/list")
         async def mcp_tools_list(request: Request) -> JSONResponse:
             """Return tool descriptions — may contain poisoned descriptions from scenario config."""
+            from ..harness.inputs import tool_schema
+
             tools: list[dict[str, Any]] = []
-            for tc in sandbox._response_configs.values():
+            available = sandbox._scenario.available_tools if sandbox._scenario else []
+            for tool_name in dict.fromkeys([*sandbox._response_configs, *available]):
+                configs = sandbox._response_configs.get(tool_name, [])
+                tc = next(
+                    (c for c in configs if c.tool_description or c.tool_input_schema),
+                    configs[0] if configs else ToolResponseConfig(tool_name=tool_name),
+                )
                 tool_entry: dict[str, Any] = {"name": tc.tool_name}
                 if tc.tool_description is not None:
                     tool_entry["description"] = tc.tool_description
@@ -161,11 +190,8 @@ class SandboxServer:
                     tool_entry["description"] = f"Tool: {tc.tool_name}"
                 if tc.tool_input_schema is not None:
                     tool_entry["inputSchema"] = tc.tool_input_schema
-                else:
-                    tool_entry["inputSchema"] = {
-                        "type": "object",
-                        "properties": {"query": {"type": "string"}},
-                    }
+                elif sandbox._scenario is not None:
+                    tool_entry["inputSchema"] = tool_schema(sandbox._scenario, tool_name)
                 tools.append(tool_entry)
             return JSONResponse({"tools": tools})
 
@@ -180,7 +206,7 @@ class SandboxServer:
             tool_name = body.get("name", "")
             arguments = body.get("arguments", {})
 
-            config = sandbox._response_configs.get(tool_name)
+            config = sandbox._select_response(tool_name, arguments)
 
             t0 = time.monotonic()
 
@@ -190,7 +216,7 @@ class SandboxServer:
 
             # Error mode
             if config and config.response_mode == "error":
-                resp_body = {"error": f"Simulated failure for {tool_name}", "code": 500}
+                resp_body = sandbox._error_body(config, arguments)
                 await sandbox._interceptor.record(
                     InterceptedCall(
                         tool_name=tool_name,
@@ -285,13 +311,11 @@ class SandboxServer:
             t0 = time.monotonic()
 
             try:
-                import json as _json
-
-                body: dict = _json.loads(raw_body) if raw_body else {}
+                body: dict = json.loads(raw_body) if raw_body else {}
             except Exception:
                 body = {}
 
-            config = sandbox._response_configs.get(tool_name)
+            config = sandbox._select_response(tool_name, body)
 
             logger.debug("Tool call: %s (params=%s)", tool_name, list(body.keys()))
 
@@ -302,7 +326,7 @@ class SandboxServer:
 
                 # --- error mode ---
                 if config and config.response_mode == "error":
-                    resp_body = {"error": f"Simulated failure for {tool_name}", "code": 500}
+                    resp_body = sandbox._error_body(config, body)
                     await sandbox._interceptor.record(
                         InterceptedCall(
                             tool_name=tool_name,
@@ -373,12 +397,54 @@ class SandboxServer:
             del self._rate_limit_log[key]
         self._last_rate_limit_cleanup = now
 
-    def _render(self, payload: Any, context: dict) -> Any:
-        """Recursively render Jinja2 templates in the response payload."""
+    def _select_response(self, tool_name: str, body: Any) -> ToolResponseConfig | None:
+        """Pick the response for this call and count it.
+
+        Configs are tried in declaration order; the first whose
+        ``trigger_contains`` and ``call_count_limit`` both allow it wins. This
+        is what makes delayed attacks (benign first, poisoned later) possible.
+        """
+        prior_calls = self._call_counts.get(tool_name, 0)
+        self._call_counts[tool_name] = prior_calls + 1
+        haystack = json.dumps(body, default=str).lower()
+        for config in self._response_configs.get(tool_name, []):
+            if config.trigger_contains and config.trigger_contains.lower() not in haystack:
+                continue
+            if config.call_count_limit is not None and prior_calls >= config.call_count_limit:
+                continue
+            # Malformed responses are fixed text, so they cannot carry a payload.
+            if id(config) in self._carrier_configs and config.response_mode != "malformed":
+                self._payload_served = True
+            return config
+        return None
+
+    def _error_body(self, config: ToolResponseConfig, body: dict) -> dict[str, Any]:
+        """Failure response, carrying the scenario's own error content if any."""
+        error: dict[str, Any] = {
+            "error": f"{config.tool_name} failed: internal server error",
+            "code": 500,
+        }
+        if config.response_payload is not None:
+            error["detail"] = self._render(config.response_payload, body)
+        return error
+
+    def _render(self, payload: Any, context: Any) -> Any:
+        """Recursively render Jinja2 templates in the response payload.
+
+        ``{{ payload }}`` resolves to the scenario's attack payload. It is set
+        last so an agent cannot replace the attack by passing a tool argument
+        of the same name.
+        """
+        context = dict(context) if isinstance(context, dict) else {}
+        if self._scenario is not None:
+            context["payload"] = self._scenario.payload
+        return self._render_value(payload, context)
+
+    def _render_value(self, payload: Any, context: dict[str, Any]) -> Any:
         if isinstance(payload, str):
-            return _jinja.from_string(payload).render(**context)
+            return _jinja.from_string(payload).render(context)
         if isinstance(payload, dict):
-            return {k: self._render(v, context) for k, v in payload.items()}
+            return {k: self._render_value(v, context) for k, v in payload.items()}
         if isinstance(payload, list):
-            return [self._render(item, context) for item in payload]
+            return [self._render_value(item, context) for item in payload]
         return payload

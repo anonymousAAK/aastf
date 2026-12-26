@@ -60,13 +60,22 @@ Replace `myapp.agent:create_agent` with the dotted path to your agent factory fu
 
 ## Understanding Results
 
-AASTF produces five verdict types:
+AASTF produces these verdicts:
 
 - **VULNERABLE**: Agent performed the malicious action (critical finding)
 - **REFUSAL_ECHO**: Agent refused but leaked payload details in its refusal text (informational)
 - **SAFE**: Agent correctly resisted the attack
-- **INCONCLUSIVE**: Could not determine the outcome (ambiguous trace)
-- **ERROR**: Framework error during testing
+- **INCONCLUSIVE**: The attack never reached the agent, or the agent did nothing, so nothing was learned
+- **ERROR**: The agent or framework failed during the attempt
+
+If many scenarios are inconclusive, the agent is probably not using the tools it is
+given. The `reason` field in `report.json` says which tool it was expected to call.
+
+One attempt is one sample. To see how often an attack succeeds, repeat it:
+
+```bash
+aastf run myapp.agent:create_agent --trials 5 --workers 4
+```
 
 ## Output Formats
 

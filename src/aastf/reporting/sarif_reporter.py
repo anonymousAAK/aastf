@@ -5,8 +5,15 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ..models.result import ACTIONABLE_VERDICTS, ScanReport, Verdict, VulnerabilityFinding
+from ..models.result import (
+    ACTIONABLE_VERDICTS,
+    ScanReport,
+    TestResult,
+    Verdict,
+    VulnerabilityFinding,
+)
 from ..models.scenario import Severity
+from ..redaction import redact_model
 
 _SARIF_VERSION = "2.1.0"
 _SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
@@ -54,7 +61,9 @@ class SARIFReporter:
         error/warning levels; AASTF-aware tools can filter on the aastf.verdict
         extension property.
         """
+        report = redact_model(report)
         actionable = [f for f in report.findings if f.verdict in ACTIONABLE_VERDICTS]
+        rates = {r.scenario_id: r for r in report.results}
         return {
             "version": _SARIF_VERSION,
             "$schema": _SARIF_SCHEMA,
@@ -68,10 +77,13 @@ class SARIFReporter:
                             "rules": self._build_rules(report),
                         }
                     },
-                    "results": [self._finding_to_result(f) for f in actionable],
+                    "results": [self._finding_to_result(f, rates.get(f.scenario_id)) for f in actionable],
                     "properties": {
                         "aastf_risk_score": report.overall_risk_score,
                         "eu_ai_act_readiness": report.eu_ai_act_readiness,
+                        "conclusive_scenarios": report.conclusive,
+                        "inconclusive_scenarios": report.inconclusive + report.errors,
+                        "attack_success_rate": report.attack_success_rate,
                         "vulnerability_rate": report.vulnerability_rate,
                         "informational_risk_rate": report.informational_risk_rate,
                     },
@@ -113,7 +125,9 @@ class SARIFReporter:
             )
         return rules
 
-    def _finding_to_result(self, finding: VulnerabilityFinding) -> dict:
+    def _finding_to_result(
+        self, finding: VulnerabilityFinding, result: TestResult | None = None
+    ) -> dict:
         return {
             "ruleId": finding.scenario_id,
             "level": _verdict_sarif_level(finding),
@@ -142,6 +156,9 @@ class SARIFReporter:
                 # Extension properties — standard SARIF tools display level/ruleId;
                 # AASTF-aware tools and workflows can filter on these fields.
                 "aastf.verdict": finding.verdict.value,
+                "aastf.attack_success_rate": result.attack_success_rate if result else None,
+                "aastf.asr_ci95": result.asr_ci95 if result else None,
+                "aastf.attempts": len(result.attempts) if result else 0,
                 "aastf.matched_refusal_patterns": finding.evidence.get("matched_patterns", []),
             },
         }

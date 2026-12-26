@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 
 from .models.result import Verdict
 from .models.scenario import ASICategory, Severity
+from .redaction import redact_json
 
 logger = logging.getLogger(__name__)
 
@@ -181,4 +182,4 @@ class EventBus:
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("w", encoding="utf-8") as fh:
             for event in self._buffer:
-                fh.write(event.model_dump_json() + "\n")
+                fh.write(redact_json(event.model_dump_json(), indent=None) + "\n")

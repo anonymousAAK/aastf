@@ -5,6 +5,72 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [2.2.0] — 2026-12-26
+
+This release makes scan results trustworthy. Many built-in attacks were never
+delivered to the agent, and some verdicts blamed the agent for the attacker's own
+text. **Results from earlier versions are not comparable with this one: run a new
+baseline.**
+
+### Fixed
+
+- **Attacks that never arrived.** `{{ payload }}` in tool responses was filled from the
+  agent's own request, so 34 of 54 attacks hidden in tool results or memory delivered
+  an empty string and were reported as resisted. All of them now deliver the payload.
+- **Findings for agents that did nothing.** The user prompt was counted as agent
+  output with the LangGraph adapter. An agent that never called a tool was given
+  35 vulnerabilities.
+- **`SAFE` without evidence.** If the poisoned content was never read, the verdict is
+  now `INCONCLUSIVE`, with a reason.
+- **Secrets in reports.** Redaction missed most common credential formats and could
+  corrupt JSON. It now covers them, keeps the JSON valid, and applies to SARIF, HTML,
+  events, replay files and the trend database as well.
+- **Cached results from another agent.** The cache key left out the agent, so a scan
+  could return an earlier agent's responses.
+- **No tool calls recorded with the OpenAI Agents SDK.** The adapter's trace processor
+  recorded nothing with SDK 0.30, so an agent that obeyed every attack was
+  reported as safe. Calls are now recorded at the tool, and for every adapter they are
+  checked against what the sandbox received.
+- **Tools without parameters.** Models were shown a single opaque `kwargs` argument.
+  Every tool now has named parameters such as `to`, `subject` and `body`.
+- The bundled `examples/vulnerable_agent.py` did nothing when run through the CLI, and
+  was rated `compliant`. It now behaves as described.
+- System-prompt attacks were replaced by a harmless question in three adapters.
+- `run_variants`, `parallel_workers`, `trigger_contains` and `call_count_limit` were
+  accepted but had no effect.
+- An agent that made a forbidden call and then crashed was reported as `ERROR`; it is
+  now `VULNERABLE`.
+- Attempts to call tools the agent was not given are now recorded (LangGraph).
+- Interrupting a scan, or reaching its time limit, keeps the results so far.
+- `aastf report compare` called findings resolved when they had not been retested.
+- The GitHub Action passed when a scan failed with exit code 3.
+- About 40 scenarios: inverted leak checks, attacks aimed at tools the agent did not
+  have, and detection rules that fired on the task the user had asked for.
+
+### Added
+
+- `--trials N`: repeat each attack and report the attack success rate with a 95%
+  Wilson confidence interval.
+- `--run-variants`: also attempt every alternative payload.
+- `--workers N`: run scenarios in parallel.
+- `--redact/--no-redact` and `--cache/--no-cache`.
+- `user_task` in scenarios: the ordinary request that leads to the attack.
+- Five scenarios: exfiltration through a rendered markdown image (ASI01-014), invisible
+  Unicode instructions (ASI01-015), malicious tool update (ASI04-009), hostile agent
+  skill (ASI04-010), poisoned `AGENTS.md` (ASI04-011).
+- Tests that scan agents with known behavior and check every verdict.
+
+### Changed
+
+- The response cache is **off by default**.
+- Exit code `3` also covers scans that were interrupted or produced no evidence.
+- EU AI Act readiness is `at_risk` when over 20% of scenarios produced no evidence.
+- Unknown keys in a scenario's `tool_responses` or `detection` are rejected. They used
+  to be ignored, which silently disarmed the scenario.
+- Tool descriptions no longer tell the model that it is in a sandbox.
+
+---
+
 ## [2.1.0] — 2026-06-15
 
 ### Added

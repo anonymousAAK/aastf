@@ -6,6 +6,7 @@ import sqlite3
 from pathlib import Path
 
 from ..models.result import ScanReport
+from ..redaction import redact_json
 
 
 class TrendTracker:
@@ -71,7 +72,7 @@ class TrendTracker:
                     report.errors,
                     report.overall_risk_score,
                     report.eu_ai_act_readiness,
-                    report.model_dump_json(),
+                    redact_json(report.model_dump_json(), indent=None),
                 ),
             )
 

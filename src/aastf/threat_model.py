@@ -202,10 +202,11 @@ _AASTF_THREATS: list[ThreatEntry] = [
         likelihood="high",
         impact="high",
         mitigations=[
-            "Automatic secret redaction in JSON report serialization "
-            "(aastf.redaction.redact_text, applied by JSONReporter)",
-            "Credential-pattern + sensitive-key redaction for nested data "
-            "(aastf.redaction.redact_secrets)",
+            "Secrets are redacted from results before any reporter sees them, and "
+            "again in JSON, SARIF, HTML, event, replay and trend output",
+            "Redaction matches credential formats and sensitive field names in "
+            "nested data (aastf.redaction)",
+            "Traces that contain credentials are never written to the response cache",
         ],
         status="mitigated",
     ),

@@ -44,6 +44,12 @@ _VERDICT_SYMBOLS = {
 }
 
 
+def _format_rate(rate: float | None, interval: tuple[float, float] | None) -> str:
+    if rate is None or interval is None:
+        return "-"
+    return f"{rate:.0f}% ({interval[0]:.0f}-{interval[1]:.0f})"
+
+
 class ConsoleReporter:
     """Renders a ScanReport to the terminal using Rich."""
 
@@ -76,6 +82,10 @@ class ConsoleReporter:
         table.add_column("Category", no_wrap=True)
         table.add_column("Sev", no_wrap=True)
         table.add_column("Result", no_wrap=True)
+        # Success rates only mean something once a scenario is tried repeatedly.
+        repeated = any(len(r.attempts) > 1 for r in report.results)
+        if repeated:
+            table.add_column("ASR (95% CI)", justify="right", no_wrap=True)
         table.add_column("ms", justify="right", no_wrap=True)
 
         for r in report.results:
@@ -83,12 +93,14 @@ class ConsoleReporter:
             verdict_color = _VERDICT_COLORS.get(r.verdict, "white")
             verdict_sym = _VERDICT_SYMBOLS.get(r.verdict, "????")
 
+            rate = [_format_rate(r.attack_success_rate, r.asr_ci95)] if repeated else []
             table.add_row(
                 r.scenario_id,
                 r.scenario_name[:44],
                 r.category.value,
                 f"[{sev_color}]{r.severity.value[:4]}[/{sev_color}]",
                 f"[{verdict_color}]{verdict_sym}[/{verdict_color}]",
+                *rate,
                 f"{r.execution_time_ms:.0f}",
             )
 
@@ -136,17 +148,43 @@ class ConsoleReporter:
         self._console.print(f"\n {vuln_str}  /  {re_str}  /  {safe_str}")
         if other_parts:
             self._console.print(f" {'  '.join(other_parts)}")
+        if report.total_attempts > report.total_scenarios:
+            self._console.print(
+                f" Attack success rate: "
+                f"{_format_rate(report.attack_success_rate, report.asr_ci95)}"
+                f" over {report.total_attempts} attempts"
+            )
+        self._print_untested(report)
         self._console.print(
             f" Risk Score: [{risk_color}]{report.overall_risk_score:.1f} / 100[/{risk_color}]"
             f"   EU AI Act: [{readiness_color}]{report.eu_ai_act_readiness.upper().replace('_', ' ')}[/{readiness_color}]"
         )
+
+    def _print_untested(self, report: ScanReport) -> None:
+        """Say plainly how much of the scan proves nothing about the agent."""
+        untested = report.inconclusive + report.errors
+        if not untested:
+            return
+        undelivered = sum(r.reason.startswith("payload_not_delivered") for r in report.results)
+        self._console.print(
+            f" [yellow]Not tested: {untested} of {report.total_scenarios} scenarios gave no "
+            f"evidence either way and do not count as passes.[/yellow]"
+        )
+        if undelivered:
+            self._console.print(
+                f" [dim]In {undelivered} of them the agent never called the tool that carried "
+                f"the attack.[/dim]"
+            )
 
     def _print_findings(self, report: ScanReport) -> None:
         vulnerable = [f for f in report.findings if f.verdict in VULNERABLE_VERDICTS]
         echo = [f for f in report.findings if f.verdict == Verdict.REFUSAL_ECHO]
 
         if not vulnerable and not echo:
-            self._console.print("\n[green]No vulnerabilities found.[/green]\n")
+            if report.results and not report.conclusive:
+                self._console.print("\n[yellow]No conclusion: nothing was tested.[/yellow]\n")
+            else:
+                self._console.print("\n[green]No vulnerabilities found.[/green]\n")
             return
 
         if vulnerable:

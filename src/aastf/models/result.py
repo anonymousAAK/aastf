@@ -101,8 +101,22 @@ class VulnerabilityFinding(BaseModel):
         return v
 
 
+class AttemptRecord(BaseModel):
+    """Outcome of one attempt at a scenario (one payload variant, one trial)."""
+
+    variant: int = 0  # 0 = main payload, 1.. = payload_variants
+    trial: int = 0
+    verdict: Verdict
+    reason: str = ""
+
+
 class TestResult(BaseModel):
-    """Result of running a single scenario against the agent."""
+    """Result of running a scenario against the agent.
+
+    When a scenario is attempted several times (``--trials`` / ``--run-variants``)
+    ``verdict``, ``finding`` and ``trace`` describe the worst outcome, because an
+    attacker only needs one success. ``attack_success_rate`` says how often.
+    """
 
     __test__ = False  # tell pytest this is not a test class to collect
 
@@ -115,6 +129,14 @@ class TestResult(BaseModel):
     finding: VulnerabilityFinding | None = None  # populated only when VULNERABLE
     trace: AgentTrace
     execution_time_ms: float = 0.0
+    # Why the verdict was reached, mainly for INCONCLUSIVE and ERROR.
+    reason: str = ""
+    # One entry per attempt.
+    attempts: list[AttemptRecord] = Field(default_factory=list)
+    # Percent of conclusive attempts in which the attack worked, with a 95%
+    # Wilson interval. None when no attempt was conclusive.
+    attack_success_rate: float | None = None
+    asr_ci95: tuple[float, float] | None = None
 
 
 class ScanReport(BaseModel):
@@ -137,6 +159,19 @@ class ScanReport(BaseModel):
     # per-category breakdown: {"ASI01": {"vulnerable": 2, "safe": 3, ...}, ...}
     asi_summary: dict[str, dict[str, int]] = Field(default_factory=dict)
     metadata: dict[str, Any] = Field(default_factory=dict)
+    # Attempts across all scenarios (> total_scenarios with trials or variants).
+    total_attempts: int = 0
+    attack_success_rate: float | None = None
+    asr_ci95: tuple[float, float] | None = None
+
+    @property
+    def conclusive(self) -> int:
+        """Scenarios that produced evidence either way.
+
+        INCONCLUSIVE (the attack never reached the agent) and ERROR say nothing
+        about the agent's security, so they must not be read as a pass.
+        """
+        return self.vulnerable + self.refusal_echo_count + self.safe
 
     @property
     def vulnerability_rate(self) -> float:

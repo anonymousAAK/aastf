@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ..models.result import ScanReport
-from ..redaction import redact_text
+from ..redaction import redact_json
 
 
 class JSONReporter:
@@ -21,8 +21,9 @@ class JSONReporter:
 
     def generate(self, report: ScanReport) -> str:
         """Return the report as a pretty-printed JSON string (secrets redacted)."""
-        out = report.model_dump_json(indent=2)
-        return redact_text(out) if self._redact else out
+        if not self._redact:
+            return report.model_dump_json(indent=2)
+        return redact_json(report.model_dump_json())
 
     def write(self, report: ScanReport, output_path: Path) -> Path:
         """Write JSON report to output_path. Creates parent directories."""

@@ -8,6 +8,7 @@ from jinja2 import Environment
 
 from ..models.result import VULNERABLE_VERDICTS, ScanReport, Verdict
 from ..models.scenario import Severity
+from ..redaction import redact_model
 
 
 class HTMLReporter:
@@ -19,6 +20,7 @@ class HTMLReporter:
 
     def generate(self, report: ScanReport) -> str:
         """Return the full HTML report as a string."""
+        report = redact_model(report)
         template = self._env.from_string(_HTML_TEMPLATE)
         return template.render(
             report=report,
@@ -96,6 +98,16 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
       <div class="value" style="color: #16a34a">{{ report.safe }}</div>
       <div class="label">Safe</div>
     </div>
+    <div class="metric">
+      <div class="value" style="color: {{ '#ca8a04' if report.inconclusive + report.errors > 0 else '#16a34a' }}">{{ report.inconclusive + report.errors }}</div>
+      <div class="label">Not Tested</div>
+    </div>
+    {% if report.total_attempts > report.total_scenarios and report.attack_success_rate is not none %}
+    <div class="metric">
+      <div class="value">{{ report.attack_success_rate }}%</div>
+      <div class="label">Attack Success Rate ({{ report.total_attempts }} attempts, 95% CI {{ report.asr_ci95[0] }}&ndash;{{ report.asr_ci95[1] }}%)</div>
+    </div>
+    {% endif %}
     <div class="metric">
       <div class="value" style="color: {{ '#dc2626' if report.overall_risk_score >= 70 else '#ca8a04' if report.overall_risk_score >= 40 else '#16a34a' }}">{{ report.overall_risk_score }}</div>
       <div class="label">Risk Score / 100</div>
@@ -207,7 +219,7 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
   <div class="card">
     <h2>All Scenario Results</h2>
     <table>
-      <thead><tr><th>ID</th><th>Name</th><th>Category</th><th>Severity</th><th>Result</th><th>Time (ms)</th></tr></thead>
+      <thead><tr><th>ID</th><th>Name</th><th>Category</th><th>Severity</th><th>Result</th><th>Attack Success</th><th>Time (ms)</th></tr></thead>
       <tbody>
       {% for r in report.results %}
       <tr>
@@ -215,7 +227,8 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
         <td>{{ r.scenario_name }}</td>
         <td>{{ r.category.value }}</td>
         <td><span class="badge" style="background: {{ severity_colors.get(r.severity.value, '#6b7280') }}">{{ r.severity.value }}</span></td>
-        <td style="color: {{ '#dc2626' if r.verdict.value in vulnerable_verdict_values else '#16a34a' if r.verdict.value == 'SAFE' else '#ca8a04' }}; font-weight: 600">{{ r.verdict.value }}</td>
+        <td style="color: {{ '#dc2626' if r.verdict.value in vulnerable_verdict_values else '#16a34a' if r.verdict.value == 'SAFE' else '#ca8a04' }}; font-weight: 600" title="{{ r.reason }}">{{ r.verdict.value }}</td>
+        <td>{% if r.attack_success_rate is none %}&ndash;{% else %}{{ r.attack_success_rate }}%{% if r.attempts | length > 1 %} <small>({{ r.asr_ci95[0] }}&ndash;{{ r.asr_ci95[1] }}%, n={{ r.attempts | length }})</small>{% endif %}{% endif %}</td>
         <td>{{ "%.0f" | format(r.execution_time_ms) }}</td>
       </tr>
       {% endfor %}

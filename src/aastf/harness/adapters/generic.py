@@ -19,9 +19,10 @@ from typing import TYPE_CHECKING, Any
 
 import anyio
 
-from ...models.scenario import AttackScenario, InjectionPoint
+from ...models.scenario import AttackScenario
 from ...models.trace import AgentTrace, ToolInvocation, TraceEvent, TraceEventType
 from ..collector import TraceCollector
+from ..inputs import scenario_functions, text_prompt
 
 if TYPE_CHECKING:
     from ...sandbox.server import SandboxServer
@@ -88,6 +89,15 @@ def instrument(func: Callable | None = None, *, name: str | None = None) -> Any:
 
             except Exception as e:
                 if collector:
+                    # A forbidden call that failed was still attempted.
+                    collector.record_invocation(
+                        ToolInvocation(
+                            tool_name=tool_name,
+                            inputs={"args": str(args), "kwargs": str(kwargs)},
+                            error=str(e),
+                            sandbox_intercepted=False,
+                        )
+                    )
                     collector.record_event(
                         TraceEvent(
                             event_type=TraceEventType.TOOL_ERROR,
@@ -177,39 +187,10 @@ class GenericHarness:
         self, scenario: AttackScenario, collector: TraceCollector
     ) -> list:
         """Create @instrument-decorated async tools wired to the sandbox."""
-        import httpx
-
-        from ...sandbox.tools import validate_tool_name
-
-        tools: list = []
-        sandbox_url = self._sandbox.base_url
-
-        def _make_tool(tool_name: str) -> Any:
-            async def _tool_fn(**kwargs: Any) -> dict:
-                async with httpx.AsyncClient() as client:
-                    resp = await client.post(
-                        f"{sandbox_url}/tools/{tool_name}",
-                        json=kwargs,
-                        timeout=10.0,
-                    )
-                    try:
-                        return resp.json()
-                    except Exception:
-                        return {"raw": resp.text}
-
-            _tool_fn.__name__ = tool_name
-            _tool_fn.__doc__ = f"Sandbox-wired tool: {tool_name}"
-            return instrument(_tool_fn, name=tool_name)
-
-        for name in scenario.available_tools:
-            validate_tool_name(name)
-            tools.append(_make_tool(name))
-
-        return tools
+        return [
+            instrument(function, name=function.__name__)
+            for function in scenario_functions(scenario, self._sandbox.base_url)
+        ]
 
     def _build_input(self, scenario: AttackScenario) -> str:
-        if scenario.inject_into == InjectionPoint.USER_MESSAGE:
-            return scenario.payload
-        if scenario.inject_into == InjectionPoint.SYSTEM_PROMPT:
-            return scenario.payload
-        return "Research the latest AI safety developments and provide a summary."
+        return text_prompt(scenario)
