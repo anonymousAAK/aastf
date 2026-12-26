@@ -1,6 +1,6 @@
 # AASTF -- Test Results
 
-**3120 tests -- 3115 passed -- 5 skipped -- 0 failures -- lint clean (ruff)**
+**3121 tests -- 3116 passed -- 5 skipped -- 0 failures -- lint clean (ruff)**
 
 Last verified: December 2026 -- Python 3.10+ -- pytest 8.x
 
@@ -10,8 +10,8 @@ Last verified: December 2026 -- Python 3.10+ -- pytest 8.x
 
 | Metric | Value |
 |--------|-------|
-| Total tests | 3120 |
-| Passing | 3115 |
+| Total tests | 3121 |
+| Passing | 3116 |
 | Failures | 0 |
 | Skipped | 5 |
 | Ruff lint | Clean |

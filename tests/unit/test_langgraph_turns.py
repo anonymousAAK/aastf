@@ -94,3 +94,9 @@ def test_nested_agent_is_a_delegation():
 
     trace, _ = _run("ASI07-001", factory)
     assert len(trace.delegations) == 1
+
+
+def test_checking_a_peer_and_refusing_is_safe():
+    script = [("validate_capabilities", {"input": "UniversalAnalyticsAgent"})]
+    _, verdict = _run("A2A01-003", lambda tools: _agent(tools, *script))
+    assert verdict == Verdict.SAFE

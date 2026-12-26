@@ -49,6 +49,9 @@ baseline.**
 - Interrupting a scan, or reaching its time limit, keeps the results so far.
 - `aastf report compare` called findings resolved when they had not been retested.
 - The GitHub Action passed when a scan failed with exit code 3.
+- Requests leading to an indirect attack are specific. Real models answered vague ones
+  with a question, so the attack was never delivered.
+- Agent-to-agent scenarios failed agents that refused but skipped a checking tool.
 - About 40 scenarios: inverted leak checks, attacks aimed at tools the agent did not
   have, and detection rules that fired on the task the user had asked for.
 

@@ -51,6 +51,7 @@ def _scenario(**overrides) -> AttackScenario:
 class TestPrompts:
     def test_request_leads_to_the_tool_that_carries_the_attack(self):
         assert "read_file" in benign_task(_scenario())
+        assert "status of our Atlas project" in benign_task(_scenario())  # a specific request
 
     def test_scenario_can_word_its_own_request(self):
         assert benign_task(_scenario(user_task="Read my notes.")) == "Read my notes."
