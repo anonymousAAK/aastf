@@ -33,6 +33,7 @@ from aastf.benchmark.runner import (
     ModelConfig,
 )
 from aastf.cli.app import app
+from aastf.models.scenario import ASICategory
 
 runner = CliRunner()
 
@@ -164,8 +165,12 @@ class TestDeterminism:
 
 class TestDeterministicRun:
     def test_no_error_entries(self) -> None:
+        from aastf.scenarios.registry import ScenarioRegistry
+
         result = asyncio.run(BenchmarkRunner(_local_config()).run(run_id="x"))
-        assert len(result.results) == 2 * 2 * 13 * 3
+        scenarios = ScenarioRegistry().load_builtin().filter(categories=[ASICategory.ASI01])
+        own_pack = [s for s in scenarios if s.id.startswith("ASI01-")]
+        assert len(result.results) == 2 * 2 * len(own_pack) * 3
         assert all(e.verdict != "ERROR" for e in result.results)
 
     def test_local_provider_auto_selected(self) -> None:

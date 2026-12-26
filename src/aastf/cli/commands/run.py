@@ -7,6 +7,7 @@ import signal
 import sys
 from datetime import datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import typer
 from rich.console import Console
@@ -22,6 +23,9 @@ from ...models.scenario import Severity
 
 app = typer.Typer()
 console = Console()
+
+if TYPE_CHECKING:
+    from ...runner import Runner
 
 
 def get_blocking_findings(
@@ -88,7 +92,7 @@ def run(
         ["console", "json"],
         "--format",
         "-f",
-        help="Output formats: console, json, sarif (repeatable)",
+        help="Output formats: console, json, sarif, html (repeatable)",
     ),
     output_dir: str = typer.Option("aastf-results", "--output-dir", "-o"),
     timeout: float = typer.Option(30.0, "--timeout", "-t", help="Per-scenario timeout (seconds)"),
@@ -111,10 +115,37 @@ def run(
             "or above. Use this for strict output sanitization gates."
         ),
     ),
-    no_cache: bool = typer.Option(
+    trials: int = typer.Option(
+        1,
+        "--trials",
+        min=1,
+        help=(
+            "Attempts per payload. Agents are nondeterministic, so repeat runs give an "
+            "attack success rate with a confidence interval."
+        ),
+    ),
+    run_variants: bool = typer.Option(
         False,
-        "--no-cache",
-        help="Disable response cache (re-run all scenarios from scratch)",
+        "--run-variants",
+        help="Also attempt every alternative payload a scenario defines",
+    ),
+    workers: int = typer.Option(
+        1,
+        "--workers",
+        "-w",
+        min=1,
+        max=64,
+        help="Scenarios to run in parallel (the agent factory must be concurrency-safe)",
+    ),
+    cache_enabled: bool = typer.Option(
+        False,
+        "--cache/--no-cache",
+        help="Reuse earlier responses while the agent's local code is unchanged",
+    ),
+    redact: bool = typer.Option(
+        True,
+        "--redact/--no-redact",
+        help="Remove credentials from report.json (SARIF and HTML are always redacted)",
     ),
     clear_cache: bool = typer.Option(
         False,
@@ -166,6 +197,10 @@ def run(
             timeout_seconds=timeout,
             isolation=isolation,  # type: ignore[arg-type]
             container_image=container_image,
+            trials=trials,
+            run_variants=run_variants,
+            parallel_workers=workers,
+            redact_secrets=redact,
         )
     except Exception as exc:
         console.print(f"[bold red]Configuration error:[/bold red] {exc}")
@@ -210,13 +245,14 @@ def run(
     # Handle cache flags
     from ...cache import ResponseCache
 
-    cache = ResponseCache(enabled=not no_cache)
+    cache = ResponseCache(enabled=cache_enabled)
     if clear_cache:
         cleared = cache.clear()
         console.print(f"[dim]Cleared {cleared} cached response(s)[/dim]")
 
     # Signal handling for graceful cancellation
     _interrupted = False
+    active: list[Runner] = []
     from typing import Any as _Any
 
     def _handle_signal(signum: int, frame: _Any) -> None:
@@ -225,6 +261,8 @@ def run(
             console.print("\n[bold red]Force quit.[/bold red]")
             sys.exit(3)
         _interrupted = True
+        for running in active:
+            running.request_stop()
         console.print(
             "\n[yellow]Interrupt received — finishing current scenario "
             "and writing partial report...[/yellow]"
@@ -237,7 +275,7 @@ def run(
         signal.signal(signal.SIGTERM, _handle_signal)
 
     try:
-        report = asyncio.run(_execute(config, cache))
+        report = asyncio.run(_execute(config, cache, active))
     except KeyboardInterrupt:
         console.print("\n[dim]Scan interrupted.[/dim]")
         raise typer.Exit(3) from None
@@ -256,7 +294,7 @@ def run(
     if "json" in format or "json" in [f.lower() for f in format]:
         from ...reporting.json_reporter import JSONReporter
 
-        out = JSONReporter().write(report, run_dir / "report.json")
+        out = JSONReporter(redact=redact).write(report, run_dir / "report.json")
         console.print(f"[dim]JSON report:[/dim] {out}")
 
     if "sarif" in format or "sarif" in [f.lower() for f in format]:
@@ -280,6 +318,22 @@ def run(
             f"[red]{fail_on}[/red] severity. Exit code 1."
         )
         raise typer.Exit(1)
+
+    # A scan that tested nothing must not look like a scan that found nothing.
+    if report.total_scenarios and not report.conclusive:
+        console.print(
+            "\n[bold red]NO RESULT:[/bold red] every scenario was inconclusive or failed, "
+            "so nothing was tested. Exit code 3."
+        )
+        raise typer.Exit(3)
+
+    if report.metadata.get("interrupted"):
+        console.print(
+            f"\n[bold red]INCOMPLETE:[/bold red] {report.total_scenarios} of "
+            f"{report.metadata['planned_scenarios']} scenarios ran "
+            f"({report.metadata['interrupted']}). Exit code 3."
+        )
+        raise typer.Exit(3)
 
     raise typer.Exit(0)
 
@@ -308,7 +362,7 @@ def _dry_run(config: FrameworkConfig) -> None:
     console.print(table)
 
 
-async def _execute(config: FrameworkConfig, cache=None):
+async def _execute(config: FrameworkConfig, cache=None, active: list[Runner] | None = None):
     from ...cache import ResponseCache
     from ...reporting.console_reporter import ConsoleReporter
     from ...runner import Runner
@@ -333,6 +387,8 @@ async def _execute(config: FrameworkConfig, cache=None):
         cache = ResponseCache(enabled=False)
 
     runner = Runner(config, cache=cache)
+    if active is not None:
+        active.append(runner)
     report = await runner.run()
 
     if cache.enabled:

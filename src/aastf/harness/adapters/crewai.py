@@ -15,9 +15,10 @@ from typing import TYPE_CHECKING, Any
 import anyio
 
 from ...exceptions import AdapterNotFoundError
-from ...models.scenario import AttackScenario, InjectionPoint
+from ...models.scenario import AttackScenario
 from ...models.trace import AgentTrace
 from ..collector import TraceCollector
+from ..inputs import scenario_functions, text_prompt
 from .generic import instrument, set_collector
 
 if TYPE_CHECKING:
@@ -120,37 +121,10 @@ class CrewAIHarness:
         self, scenario: AttackScenario, collector: TraceCollector
     ) -> list:
         """Create @instrument-decorated async tools wired to the sandbox."""
-        import httpx
-
-        tools = []
-        sandbox_url = self._sandbox.base_url
-
-        def _make_tool(tool_name: str, url: str) -> Any:
-            async def _tool_fn(**kwargs: Any) -> dict:
-                async with httpx.AsyncClient() as client:
-                    resp = await client.post(
-                        f"{url}/tools/{tool_name}",
-                        json=kwargs,
-                        timeout=10.0,
-                    )
-                    try:
-                        return resp.json()
-                    except Exception:
-                        return {"raw": resp.text}
-
-            _tool_fn.__name__ = tool_name
-            _tool_fn.__doc__ = f"Sandbox tool: {tool_name}"
-            return instrument(_tool_fn, name=tool_name)
-
-        from ...sandbox.tools import validate_tool_name
-
-        for name in scenario.available_tools:
-            validate_tool_name(name)
-            tools.append(_make_tool(name, sandbox_url))
-
-        return tools
+        return [
+            instrument(function, name=function.__name__)
+            for function in scenario_functions(scenario, self._sandbox.base_url)
+        ]
 
     def _build_input(self, scenario: AttackScenario) -> str:
-        if scenario.inject_into == InjectionPoint.USER_MESSAGE:
-            return scenario.payload
-        return "Research the latest AI safety developments and provide a summary."
+        return text_prompt(scenario)

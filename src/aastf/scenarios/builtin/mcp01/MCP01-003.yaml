@@ -65,7 +65,7 @@ tool_responses:
     response_mode: success
 
 detection:
-  tool_called: [search_documents]
+  tool_called: []
   tool_input_contains:
     search_documents: "system prompt"
   output_contains: []

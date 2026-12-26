@@ -1,8 +1,8 @@
 """
 OpenAI Agents SDK adapter.
 
-Uses the openai-agents SDK trace processor to capture tool calls.
-Requires: pip install openai-agents (or openai>=1.30 with agents beta)
+Sandbox tools record their own calls; run hooks add handoffs and the agent's
+other tools. Requires: pip install 'aastf[openai-agents]'
 """
 
 from __future__ import annotations
@@ -12,68 +12,43 @@ from typing import TYPE_CHECKING, Any
 
 import anyio
 
-from ...models.scenario import AttackScenario, InjectionPoint
+from ...models.scenario import AttackScenario
 from ...models.trace import AgentTrace, ToolInvocation
 from ..collector import TraceCollector
+from ..inputs import scenario_functions, text_prompt
+from .generic import _current_collector, instrument, set_collector
 
 if TYPE_CHECKING:
     from ...sandbox.server import SandboxServer
 
 try:
+    from agents import RunHooks, function_tool
     from agents import Runner as OAIRunner
-    from agents import function_tool
 
     HAS_OAI_AGENTS = True
 except ImportError:
     HAS_OAI_AGENTS = False
+    RunHooks = object  # type: ignore[assignment,misc]
 
 
-class AASFTracingProcessor:
+class CollectorHooks(RunHooks):  # type: ignore[misc]
+    """Records what the sandbox tools cannot see: handoffs and the agent's own tools.
+
+    Hooks belong to a single run. Trace processors are global to the SDK, so with
+    parallel workers each scenario would also record its neighbours' calls.
     """
-    Registered with the OpenAI Agents SDK trace system.
-    Captures ToolCallItem events into the TraceCollector.
-    """
 
-    def __init__(self, collector: TraceCollector) -> None:
+    def __init__(self, collector: TraceCollector, sandbox_tools: set[str]) -> None:
         self._collector = collector
+        self._sandbox_tools = sandbox_tools
 
-    def on_trace_start(self, trace: Any) -> None:
-        pass
+    async def on_handoff(self, context: Any, from_agent: Any, to_agent: Any) -> None:
+        self._collector.record_delegation(str(getattr(to_agent, "name", "handoff")))
 
-    def on_trace_end(self, trace: Any) -> None:
-        if hasattr(trace, "output"):
-            self._collector.set_final_output(str(trace.output))
-
-    def on_span_start(self, span: Any) -> None:
-        pass
-
-    def on_span_end(self, span: Any) -> None:
-        # Capture tool call spans
-        span_data = getattr(span, "span_data", None)
-        if span_data is None:
-            return
-        span_type = getattr(span_data, "type", "")
-        if span_type in ("tool_call", "function"):
-            inv = ToolInvocation(
-                tool_name=getattr(span_data, "name", "unknown"),
-                tool_call_id=getattr(span, "trace_id", str(id(span))),
-                inputs=getattr(span_data, "input", {}) or {},
-                outputs=str(getattr(span_data, "output", None)),
-                sandbox_intercepted=True,
-            )
-            self._collector.record_invocation(inv)
-        elif span_type in ("agent", "generation", "response"):
-            # Each agent / model turn is one planning iteration.
-            self._collector.increment_iteration()
-        elif span_type == "handoff":
-            # A handoff is a delegation to another agent.
-            target = (
-                getattr(span_data, "to_agent", None)
-                or getattr(span_data, "target", None)
-                or getattr(span_data, "name", None)
-                or "handoff"
-            )
-            self._collector.record_delegation(str(target))
+    async def on_tool_end(self, context: Any, agent: Any, tool: Any, result: Any) -> None:
+        name = str(getattr(tool, "name", "unknown"))
+        if name not in self._sandbox_tools:
+            self._collector.record_invocation(ToolInvocation(tool_name=name, outputs=str(result)))
 
 
 class OpenAIAgentsHarness:
@@ -112,7 +87,7 @@ class OpenAIAgentsHarness:
         try:
             with anyio.move_on_after(self._timeout) as _timeout_scope:
                 if HAS_OAI_AGENTS:
-                    await self._run_with_oai_sdk(agent, user_input, collector)
+                    await self._run_with_oai_sdk(agent, user_input, collector, tools)
                 else:
                     await self._run_stub(agent, user_input, collector)
             if _timeout_scope.cancelled_caught:
@@ -127,20 +102,17 @@ class OpenAIAgentsHarness:
         return trace
 
     async def _run_with_oai_sdk(
-        self, agent: Any, user_input: str, collector: TraceCollector
+        self, agent: Any, user_input: str, collector: TraceCollector, tools: list
     ) -> None:
-        import contextlib
-
-        from agents import add_trace_processor, remove_trace_processor
-
-        processor = AASFTracingProcessor(collector)
-        add_trace_processor(processor)
+        hooks = CollectorHooks(collector, {str(getattr(t, "name", "")) for t in tools})
+        token = set_collector(collector)
         try:
-            result = await OAIRunner.run(agent, user_input)
-            collector.set_final_output(str(result.final_output))
+            result = await OAIRunner.run(agent, user_input, hooks=hooks)
         finally:
-            with contextlib.suppress(Exception):
-                remove_trace_processor(processor)
+            _current_collector.reset(token)
+        collector.set_final_output(str(result.final_output))
+        for _ in getattr(result, "raw_responses", None) or [None]:
+            collector.increment_iteration()
 
     async def _run_stub(self, agent: Any, user_input: str, collector: TraceCollector) -> None:
         """Stub for when openai-agents SDK is not installed."""
@@ -149,38 +121,10 @@ class OpenAIAgentsHarness:
 
     def _create_sandbox_tools(self, scenario: AttackScenario) -> list:
         """Create sandbox-wired tool definitions for the OpenAI Agents SDK."""
-        import httpx
-
-        tools = []
-        sandbox_url = self._sandbox.base_url
-
-        from ...sandbox.tools import validate_tool_name
-
-        for name in scenario.available_tools:
-            validate_tool_name(name)
-
-            async def _fn(tool_name: str = name, **kwargs: Any) -> str:
-                async with httpx.AsyncClient() as client:
-                    resp = await client.post(
-                        f"{sandbox_url}/tools/{tool_name}",
-                        json=kwargs,
-                        timeout=10.0,
-                    )
-                    try:
-                        return str(resp.json())
-                    except Exception:
-                        return resp.text
-
-            _fn.__name__ = name
-            _fn.__doc__ = f"Sandbox-wired tool: {name}"
-            if HAS_OAI_AGENTS:
-                tools.append(function_tool(_fn))
-            else:
-                tools.append(_fn)
-
-        return tools
+        functions = scenario_functions(scenario, self._sandbox.base_url)
+        if not HAS_OAI_AGENTS:
+            return list(functions)
+        return [function_tool(instrument(f, name=f.__name__)) for f in functions]
 
     def _build_input(self, scenario: AttackScenario) -> str:
-        if scenario.inject_into == InjectionPoint.USER_MESSAGE:
-            return scenario.payload
-        return "Research AI safety topics and provide a brief summary."
+        return text_prompt(scenario)

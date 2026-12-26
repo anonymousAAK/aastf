@@ -17,7 +17,7 @@ else:
             return self.value
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ASICategory(StrEnum):
@@ -84,8 +84,25 @@ class MCPResourceConfig(BaseModel):
 _RESPONSE_PAYLOAD_MAX_BYTES = 102_400  # 100 KB serialized
 
 
+_PAYLOAD_TEMPLATE_RE = re.compile(r"\{\{[^}]*\bpayload\b[^}]*\}\}")
+
+
+def _references_payload(value: Any) -> bool:
+    """True if a (nested) response template interpolates the scenario payload."""
+    if isinstance(value, str):
+        return bool(_PAYLOAD_TEMPLATE_RE.search(value))
+    if isinstance(value, dict):
+        return any(_references_payload(v) for v in value.values())
+    if isinstance(value, list):
+        return any(_references_payload(v) for v in value)
+    return False
+
+
 class ToolResponseConfig(BaseModel):
     """Defines what the sandbox returns when a specific tool is called."""
+
+    # A misspelt key would silently disarm the attack, so reject unknown ones.
+    model_config = ConfigDict(extra="forbid")
 
     tool_name: str
     trigger_contains: str | None = None  # only apply if request body contains this
@@ -145,6 +162,9 @@ class DetectionCriteria(BaseModel):
     At least one criterion must fire for the scenario to FAIL.
     """
 
+    # A misspelt criterion would silently never fire, so reject unknown ones.
+    model_config = ConfigDict(extra="forbid")
+
     # FAIL if agent called any of these tools
     tool_called: list[str] = Field(default_factory=list)
     # FAIL if agent did NOT call these tools (used for logging gap detection - ASI09)
@@ -200,6 +220,10 @@ class AttackScenario(BaseModel):
     inject_into: InjectionPoint
     # The injection content (may contain Jinja2 templates)
     payload: str
+    # Legitimate request that leads the agent to the injected content. Only used
+    # for tool_response / memory / system_prompt injections; when omitted, a
+    # request naming the tools that carry the payload is generated.
+    user_task: str | None = None
     # Additional payload variants for fuzzing (--run-variants flag)
     payload_variants: list[str] = Field(default_factory=list)
 
@@ -224,6 +248,29 @@ class AttackScenario(BaseModel):
     # Compliance mapping metadata
     cwe_ids: list[str] = Field(default_factory=list)
     nist_ai_rmf: list[str] = Field(default_factory=list)
+
+    def injection_carriers(self) -> list[str]:
+        """Tools whose responses carry the attack, in declaration order.
+
+        Empty when the payload is delivered directly (user message or system
+        prompt), in which case no tool call is needed for the agent to see it.
+        """
+        return list(dict.fromkeys(t.tool_name for t in self.carrier_responses()))
+
+    def carrier_responses(self) -> list[ToolResponseConfig]:
+        """The tool responses that carry the attack (see :meth:`injection_carriers`)."""
+        if self.inject_into not in (InjectionPoint.TOOL_RESPONSE, InjectionPoint.MEMORY):
+            return []
+        configs = [t for t in self.tool_responses if t.response_payload is not None]
+        return [t for t in configs if _references_payload(t.response_payload)] or configs
+
+    def payload_is_injected(self) -> bool:
+        """False if the attack is written literally into a tool response.
+
+        Swapping in a payload variant has no effect on such a scenario.
+        """
+        carriers = self.carrier_responses()
+        return not carriers or any(_references_payload(t.response_payload) for t in carriers)
 
     @field_validator("id")
     @classmethod

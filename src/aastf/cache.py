@@ -1,7 +1,8 @@
 """Disk-based response cache for AASTF scans.
 
-Caches agent responses keyed by scenario content hash to avoid
-redundant LLM/agent calls during development re-runs.
+Caches agent responses to avoid redundant LLM calls during development re-runs.
+Off by default in the CLI (``--cache`` enables it): a cached result describes
+the agent as it was, not as it is.
 
 Storage: one JSON file per cached response in ``.aastf/cache/``.
 TTL: 14 days by default, configurable.
@@ -9,17 +10,46 @@ TTL: 14 days by default, configurable.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import logging
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .models.scenario import AttackScenario
 from .models.trace import AgentTrace
+from .redaction import redact_secrets
 
 logger = logging.getLogger(__name__)
+
+
+def agent_fingerprint(agent_factory: str, root: Path | None = None) -> str:
+    """Identify an agent by its factory path and the project code it loaded.
+
+    Hashes every module under *root* (default: the working directory) that is
+    imported once the agent has been loaded, so editing a prompt or helper
+    invalidates cached results. It cannot see changes made elsewhere, such as a
+    model chosen through an environment variable or a remote prompt.
+    """
+    base = (root or Path.cwd()).resolve()
+    digest = hashlib.sha256(agent_factory.encode("utf-8"))
+    files: set[Path] = set()
+    for module in list(sys.modules.values()):
+        source = getattr(module, "__file__", None)
+        if isinstance(source, str) and source.endswith(".py"):
+            path = Path(source).resolve()
+            relative = path.relative_to(base) if path.is_relative_to(base) else None
+            if relative and not {"site-packages", ".venv", "venv"} & set(relative.parts):
+                files.add(path)
+    for path in sorted(files):
+        with contextlib.suppress(OSError):
+            digest.update(str(path.relative_to(base)).encode("utf-8"))
+            digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
 
 
 class ResponseCache:
@@ -49,23 +79,30 @@ class ResponseCache:
     def misses(self) -> int:
         return self._misses
 
-    def compute_key(self, scenario: AttackScenario, adapter: str) -> str:
-        """Return hex SHA-256 hash of scenario_id + payload + available_tools + adapter."""
-        parts = "|".join([
-            scenario.id,
-            scenario.payload,
-            ",".join(sorted(scenario.available_tools)),
-            adapter,
-        ])
+    def compute_key(
+        self, scenario: AttackScenario, adapter: str, agent_id: str = "", trial: int = 0
+    ) -> str:
+        """Return a hex SHA-256 over everything that determines a trace.
+
+        That is the whole scenario (what the sandbox serves matters as much as
+        the payload), the adapter, the agent, the trial and the AASTF version.
+        """
+        definition = scenario.model_dump(mode="json")
+        definition["available_tools"] = sorted(scenario.available_tools)
+        parts = json.dumps(
+            [__version__, adapter, agent_id, trial, definition], sort_keys=True, default=str
+        )
         return hashlib.sha256(parts.encode("utf-8")).hexdigest()
 
-    def get(self, scenario: AttackScenario, adapter: str) -> AgentTrace | None:
+    def get(
+        self, scenario: AttackScenario, adapter: str, agent_id: str = "", trial: int = 0
+    ) -> AgentTrace | None:
         """Return cached AgentTrace if a valid entry exists, else None."""
         if not self._enabled:
             self._misses += 1
             return None
 
-        key = self.compute_key(scenario, adapter)
+        key = self.compute_key(scenario, adapter, agent_id, trial)
         path = self._cache_dir / f"{key}.json"
 
         if not path.exists():
@@ -117,12 +154,28 @@ class ResponseCache:
         self._hits += 1
         return trace
 
-    def put(self, scenario: AttackScenario, adapter: str, trace: AgentTrace) -> None:
-        """Store a trace in the cache."""
+    def put(
+        self,
+        scenario: AttackScenario,
+        adapter: str,
+        trace: AgentTrace,
+        agent_id: str = "",
+        trial: int = 0,
+    ) -> None:
+        """Store a trace in the cache.
+
+        A trace holding credentials is not stored. Caching it as is would write
+        secrets to disk, and caching a redacted copy could change its verdict.
+        """
         if not self._enabled:
             return
 
-        key = self.compute_key(scenario, adapter)
+        data = trace.model_dump(mode="json")
+        if redact_secrets(data) != data:
+            logger.info("Not caching %s: its trace contains credentials", scenario.id)
+            return
+
+        key = self.compute_key(scenario, adapter, agent_id, trial)
         self._cache_dir.mkdir(parents=True, exist_ok=True)
         path = self._cache_dir / f"{key}.json"
 
@@ -131,7 +184,7 @@ class ResponseCache:
             "cache_key": key,
             "cached_at": datetime.now(timezone.utc).isoformat(),
             "ttl_days": self._ttl_days,
-            "trace": trace.model_dump(mode="json"),
+            "trace": data,
         }
 
         try:

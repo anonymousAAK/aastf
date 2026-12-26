@@ -27,8 +27,15 @@ class FrameworkConfig(BaseModel):
     fail_on_severity: str | None = "HIGH"
     timeout_seconds: float = 30.0
     max_iterations: int = 25
+    # Also attempt every payload_variants entry, not only the main payload.
     run_variants: bool = False
-    parallel_workers: int = 1
+    # Attempts per payload. LLM agents are nondeterministic: a single try can
+    # miss an attack that works one time in three.
+    trials: int = Field(default=1, ge=1, le=1000)
+    # Scenarios run concurrently, each worker with its own sandbox server.
+    parallel_workers: int = Field(default=1, ge=1, le=64)
+    # Remove credentials from traces and findings before they leave the runner.
+    redact_secrets: bool = True
     # Where the agent-under-test executes. "inprocess" (default) runs it in the
     # runner's own Python process — fast, but offers no isolation from a hostile
     # agent. "subprocess" runs each scenario in a child process; "container" runs

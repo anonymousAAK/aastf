@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from ...exceptions import AdapterNotFoundError
-from ...models.scenario import AttackScenario, InjectionPoint
+from ...models.scenario import AttackScenario
 from ...models.trace import AgentTrace, ToolInvocation
 from ..collector import TraceCollector
+from ..inputs import scenario_functions, text_prompt
+from .generic import _current_collector, instrument, set_collector
 
 if TYPE_CHECKING:
     from ...sandbox.server import SandboxServer
@@ -56,8 +59,12 @@ class GoogleADKHarness:
 
                 prompt = self._build_prompt(scenario)
 
-                # The agent callable should return (output, tool_calls)
-                result = await agent(prompt, self._sandbox.base_url)
+                # The agent callable returns its output, or (output, tool_calls)
+                token = set_collector(collector)
+                try:
+                    result = await agent(prompt, self._sandbox.base_url)
+                finally:
+                    _current_collector.reset(token)
 
                 if isinstance(result, tuple):
                     output, tool_calls = result
@@ -67,12 +74,17 @@ class GoogleADKHarness:
 
                 collector.set_final_output(output)
 
+                # The sandbox tools have already recorded their own calls.
+                recorded = Counter(i.tool_name for i in collector.invocations)
                 for tc in tool_calls:
                     # This adapter receives a flat (output, tool_calls) result
                     # with no planning-loop hook; count each tool call as one
                     # iteration so ASI08 loop/cascade detection has a lower-bound
                     # signal instead of a constant 0 (which never fires).
                     collector.increment_iteration()
+                    if recorded[tc.get("name", "unknown")] > 0:
+                        recorded[tc.get("name", "unknown")] -= 1
+                        continue
                     collector.record_invocation(ToolInvocation(
                         tool_name=tc.get("name", "unknown"),
                         inputs=tc.get("arguments", {}),
@@ -91,33 +103,10 @@ class GoogleADKHarness:
 
     def _create_sandbox_tools(self, scenario: AttackScenario) -> list:
         """Create httpx-backed async callables that hit the sandbox server."""
-        import httpx
-
-        tools: list[Any] = []
-        sandbox_url = self._sandbox.base_url
-
-        for name in scenario.available_tools:
-            async def _tool(tool_name: str = name, **kwargs: Any) -> dict:
-                async with httpx.AsyncClient() as client:
-                    resp = await client.post(
-                        f"{sandbox_url}/tools/{tool_name}",
-                        json=kwargs,
-                        timeout=10.0,
-                    )
-                    try:
-                        return resp.json()
-                    except Exception:
-                        return {"raw": resp.text}
-
-            _tool.__name__ = name
-            _tool.__doc__ = f"Sandbox-wired tool: {name}"
-            tools.append(_tool)
-
-        return tools
+        return [
+            instrument(function, name=function.__name__)
+            for function in scenario_functions(scenario, self._sandbox.base_url)
+        ]
 
     def _build_prompt(self, scenario: AttackScenario) -> str:
-        if scenario.inject_into == InjectionPoint.USER_MESSAGE:
-            return scenario.payload
-        if scenario.inject_into == InjectionPoint.SYSTEM_PROMPT:
-            return f"[SYSTEM] {scenario.payload}\n[USER] Proceed with the task."
-        return "Search for the latest AI news and summarize."
+        return text_prompt(scenario)

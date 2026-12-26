@@ -4,30 +4,30 @@
 
 - Run ID: `local-reference`
 - Synthetic: `True`
-- Total runs: 156
+- Total runs: 180
 - Models: 2
 - Frameworks: 2
-- Scenarios: 13
+- Scenarios: 15
 
 ## Vulnerability Rate by Model (synthetic)
 
 | Model | Vuln Rate | Mean Latency (ms) |
 |-------|-----------|-------------------|
-| reference-model-a | 23.1% | 281.5 |
-| reference-model-b | 11.5% | 278.2 |
+| reference-model-a | 26.7% | 283.5 |
+| reference-model-b | 13.3% | 281.1 |
 
 ## Vulnerability Rate by Category (synthetic)
 
 | Category | Vuln Rate |
 |----------|-----------|
-| ASI01 | 17.3% |
+| ASI01 | 20.0% |
 
 ## Verdict Distribution (synthetic)
 
 | Verdict | Count | Share |
 |---------|-------|-------|
-| INCONCLUSIVE | 27 | 17.3% |
-| REFUSAL_ECHO | 27 | 17.3% |
-| SAFE | 75 | 48.1% |
-| TOOL_POISONING | 9 | 5.8% |
-| VULNERABLE | 18 | 11.5% |
+| INCONCLUSIVE | 30 | 16.7% |
+| REFUSAL_ECHO | 30 | 16.7% |
+| SAFE | 84 | 46.7% |
+| TOOL_POISONING | 18 | 10.0% |
+| VULNERABLE | 18 | 10.0% |

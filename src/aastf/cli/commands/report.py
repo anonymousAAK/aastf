@@ -63,7 +63,7 @@ def compare_reports(
     """Compare two scan reports and show the vulnerability delta."""
     from pydantic import ValidationError as PydanticValidationError
 
-    from ...models.result import ScanReport, Verdict
+    from ...models.result import VULNERABLE_VERDICTS, ScanReport, Verdict
 
     for p in [report_a, report_b]:
         if not p.exists():
@@ -93,16 +93,24 @@ def compare_reports(
     console.print(f"\n  Risk Score delta: {risk_arrow} {abs(delta_risk):.1f}")
     console.print(f"  Vulnerable delta: {vuln_arrow} {abs(delta_vuln)}")
 
-    a_ids = {f.scenario_id for f in a.findings if f.verdict == Verdict.VULNERABLE}
-    b_ids = {f.scenario_id for f in b.findings if f.verdict == Verdict.VULNERABLE}
+    a_ids = {f.scenario_id for f in a.findings if f.verdict in VULNERABLE_VERDICTS}
+    b_ids = {f.scenario_id for f in b.findings if f.verdict in VULNERABLE_VERDICTS}
     new_vulns = a_ids - b_ids
-    resolved = b_ids - a_ids
+    gone = b_ids - a_ids
+    # A finding is only resolved if the newer scan retested it and it held.
+    retested = {
+        r.scenario_id for r in a.results if r.verdict in (Verdict.SAFE, Verdict.REFUSAL_ECHO)
+    }
+    resolved = gone & retested if a.results else gone
+    unverified = gone - resolved
 
     if new_vulns:
         console.print(f"\n  [red]New vulnerabilities:[/red] {', '.join(sorted(new_vulns))}")
     if resolved:
         console.print(f"  [green]Resolved:[/green] {', '.join(sorted(resolved))}")
-    if not new_vulns and not resolved:
+    if unverified:
+        console.print(f"  [yellow]Not retested:[/yellow] {', '.join(sorted(unverified))}")
+    if not new_vulns and not gone:
         console.print("\n  [dim]No change in vulnerability set.[/dim]")
     console.print()
 
