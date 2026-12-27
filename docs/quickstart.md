@@ -4,13 +4,7 @@ Get your first security scan running in under 5 minutes.
 
 ## Installation
 
-```bash
-pip install aastf
-```
-
-Requires Python 3.10+.
-
-To install with framework-specific adapters:
+Requires Python 3.10+. Install AASTF together with the adapter for your framework:
 
 ```bash
 # LangGraph support
@@ -25,7 +19,7 @@ pip install "aastf[openai-agents]"
 # PydanticAI support
 pip install "aastf[pydantic-ai]"
 
-# AutoGen support
+# AutoGen support (from version 2.3)
 pip install "aastf[autogen]"
 
 # All adapters
@@ -62,7 +56,7 @@ Replace `myapp.agent:create_agent` with the dotted path to your agent factory fu
 | PydanticAI | PydanticAI | `--adapter pydantic_ai` |
 | Google ADK | Google Agent Development Kit | `--adapter google_adk` |
 | Semantic Kernel | Microsoft Semantic Kernel | `--adapter ms_agent` |
-| AutoGen | AutoGen AgentChat | `--adapter autogen` |
+| AutoGen | AutoGen AgentChat | `--adapter autogen` (from version 2.3) |
 
 Your factory receives the scenario's tools and returns an agent that uses them.
 LangGraph gets LangChain tools and the OpenAI Agents SDK gets its own tool objects. The

@@ -227,4 +227,4 @@ against OWASP ASI Top 10. GitHub. https://github.com/anonymousAAK/aastf
 
 **Full results:**
 - [gpt-5.4 detailed results](./codex-benchmark-results.md)
-- [Reproduction script](../../examples/test_codex_agent.py)
+- [Reproduction script](https://github.com/anonymousAAK/aastf/blob/master/examples/test_codex_agent.py)

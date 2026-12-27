@@ -42,3 +42,9 @@ markdown_extensions:
   - pymdownx.superfences
   - admonition
   - tables
+
+# Published and searchable, but not in the menu.
+not_in_nav: |
+  /security-whitepaper.md
+  /blog/
+  /research/

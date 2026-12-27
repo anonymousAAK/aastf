@@ -105,7 +105,7 @@ All MCP scenarios include:
 
 ## References
 
-- [OWASP Top 10 for MCP Servers](https://genai.owasp.org/resource/owasp-top-10-for-mcp-servers/)
-- [MSB: MCP Security Benchmark (Zhang et al., ICLR 2026)](https://arxiv.org/abs/2504.03767)
-- [MCPSecBench: Security Benchmark for MCP](https://arxiv.org/abs/2504.09186)
+- [OWASP MCP Top 10](https://owasp.org/www-project-mcp-top-10/)
+- [MSB: MCP Security Bench (Zhang et al., ICLR 2026)](https://arxiv.org/abs/2510.15994)
+- [MCPSecBench: Security Benchmark for MCP](https://arxiv.org/abs/2508.13220)
 - [CVE-2025-6514: mcp-remote RCE](https://nvd.nist.gov/vuln/detail/CVE-2025-6514)
