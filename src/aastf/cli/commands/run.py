@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 
 from ...models.config import FrameworkConfig
 from ...models.result import (
@@ -203,7 +204,7 @@ def run(
             redact_secrets=redact,
         )
     except Exception as exc:
-        console.print(f"[bold red]Configuration error:[/bold red] {exc}")
+        console.print(f"[bold red]Configuration error:[/bold red] {escape(str(exc))}")
         raise typer.Exit(2) from None
 
     if isolation == "container" and not container_image:
@@ -224,7 +225,7 @@ def run(
         try:
             interval_seconds = parse_interval(interval)
         except ValueError as exc:
-            console.print(f"[bold red]Invalid interval:[/bold red] {exc}")
+            console.print(f"[bold red]Invalid interval:[/bold red] {escape(str(exc))}")
             raise typer.Exit(2) from None
 
         scheduler = ContinuousScheduler(
@@ -280,7 +281,7 @@ def run(
         console.print("\n[dim]Scan interrupted.[/dim]")
         raise typer.Exit(3) from None
     except Exception as exc:
-        console.print(f"[bold red]Runtime error:[/bold red] {exc}")
+        console.print(f"[bold red]Runtime error:[/bold red] {escape(str(exc))}")
         raise typer.Exit(3) from None
     finally:
         signal.signal(signal.SIGINT, original_sigint)

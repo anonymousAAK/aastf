@@ -6,6 +6,7 @@ from pathlib import Path
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 
 app = typer.Typer(no_args_is_help=True)
 console = Console()
@@ -31,7 +32,7 @@ def show_report(
     try:
         report = ScanReport.model_validate_json(report_path.read_text(encoding="utf-8"))
     except (ValidationError, ValueError) as e:
-        console.print(f"[red]Invalid report file:[/red] {e}")
+        console.print(f"[red]Invalid report file:[/red] {escape(str(e))}")
         raise typer.Exit(1) from None
 
     if format == "console":
@@ -74,7 +75,7 @@ def compare_reports(
         a = ScanReport.model_validate_json(report_a.read_text(encoding="utf-8"))
         b = ScanReport.model_validate_json(report_b.read_text(encoding="utf-8"))
     except (PydanticValidationError, ValueError) as e:
-        console.print(f"[red]Invalid report file:[/red] {e}")
+        console.print(f"[red]Invalid report file:[/red] {escape(str(e))}")
         raise typer.Exit(1) from None
 
     delta_risk = a.overall_risk_score - b.overall_risk_score

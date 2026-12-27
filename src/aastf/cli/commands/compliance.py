@@ -6,6 +6,7 @@ from pathlib import Path
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 
 app = typer.Typer(no_args_is_help=True)
 console = Console()
@@ -27,7 +28,7 @@ def _load_report(report_path: Path):
     try:
         return ScanReport.model_validate_json(report_path.read_text(encoding="utf-8"))
     except (ValidationError, ValueError) as e:
-        console.print(f"[red]Invalid report file:[/red] {e}")
+        console.print(f"[red]Invalid report file:[/red] {escape(str(e))}")
         raise typer.Exit(1) from None
 
 

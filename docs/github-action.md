@@ -23,25 +23,37 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - run: pip install -r requirements.txt  # whatever your agent needs
+
       - uses: anonymousAAK/aastf/.github/actions/aastf-scan@master
         with:
           agent-module: 'myapp.agent:create_agent'
           adapter: 'langgraph'
           fail-on: 'HIGH'
+        env:
+          PYTHONPATH: ${{ github.workspace }}  # so that myapp can be imported
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}  # the key your agent uses
 ```
+
+The action installs AASTF together with the framework for the chosen `adapter`. Your
+agent's own dependencies have to be installed first, in the same Python.
 
 ## Inputs
 
 | Input | Required | Default | Description |
 |-------|----------|---------|-------------|
 | `agent-module` | Yes | - | Dotted path to agent factory (e.g. `myapp.agent:create_agent`) |
-| `adapter` | No | `langgraph` | Framework adapter (`langgraph`, `crewai`, `openai_agents`, `pydantic_ai`) |
+| `adapter` | No | `langgraph` | Framework adapter (`langgraph`, `generic`, `mcp`, `crewai`, `openai_agents`, `pydantic_ai`, `google_adk`, `ms_agent`, `autogen`) |
 | `categories` | No | _(all)_ | Comma-separated ASI categories (e.g. `ASI01,ASI02`) |
 | `fail-on` | No | `HIGH` | Minimum severity to fail the check (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, `INFO`) |
-| `python-version` | No | `3.12` | Python version to use |
-| `aastf-version` | No | `latest` | AASTF version to install (e.g. `2.2.0`) |
+| `python-version` | No | _(see description)_ | Python version to set up. When empty, the version from an earlier `actions/setup-python` step is kept, or 3.12 if there is none |
+| `aastf-version` | No | `latest` | AASTF version to install (e.g. `2.3.0`) |
 | `upload-sarif` | No | `true` | Upload SARIF to GitHub Code Scanning |
-| `extra-args` | No | - | Additional arguments passed to `aastf run` |
+| `extra-args` | No | - | Additional arguments passed to `aastf run`; quotes work, variables and commands are not expanded |
 
 ## Outputs
 
@@ -80,6 +92,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - run: pip install -r requirements.txt
+
       - uses: anonymousAAK/aastf/.github/actions/aastf-scan@master
         with:
           agent-module: 'myapp.agent:create_agent'
@@ -93,7 +111,7 @@ jobs:
 - uses: anonymousAAK/aastf/.github/actions/aastf-scan@master
   with:
     agent-module: 'myapp.agent:create_agent'
-    aastf-version: '2.2.0'
+    aastf-version: '2.3.0'
 ```
 
 ### Pass extra arguments

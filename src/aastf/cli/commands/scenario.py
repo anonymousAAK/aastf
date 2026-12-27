@@ -6,6 +6,7 @@ from pathlib import Path
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 from ...exceptions import ScenarioValidationError
@@ -90,7 +91,7 @@ def validate_scenario(
         s = load_scenario(path)
         console.print(f"[green]VALID[/green]  [cyan]{s.id}[/cyan]  {s.name}  [{s.severity.value}]")
     except ScenarioValidationError as e:
-        console.print(f"[red]INVALID[/red] {e}")
+        console.print(f"[red]INVALID[/red] {escape(str(e))}")
         raise typer.Exit(1) from None
     except FileNotFoundError:
         console.print(f"[red]ERROR[/red] File not found: {path}")

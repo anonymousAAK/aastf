@@ -1,41 +1,61 @@
 name: AASTF Security Scan
 
+# Runs the published GitHub Action against examples/vulnerable_agent.py, an agent
+# that is insecure on purpose, and checks that its flaws are found.
+
 on:
   pull_request:
   push:
     branches: [main, master]
 
+permissions:
+  contents: read
+
 jobs:
   security-scan:
     runs-on: ubuntu-latest
-    permissions:
-      security-events: write  # Required for SARIF upload to Code Scanning
-      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
+        with:
+          persist-credentials: false
 
-      - name: Install project dependencies
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+        with:
+          python-version: "3.12"
+
+      - name: Install this version of AASTF
         run: pip install -e ".[langgraph]"
 
-      - name: Run AASTF Security Scan
+      - name: Scan the vulnerable agent
         id: aastf
         uses: ./.github/actions/aastf-scan
-        continue-on-error: true  # Demo uses a deliberately vulnerable agent
+        continue-on-error: true  # finding flaws fails the step, as it should
         with:
           agent-module: 'examples.vulnerable_agent:create_agent'
           adapter: 'langgraph'
           fail-on: 'HIGH'
+          # The findings are about the example, so keep them out of this
+          # repository's own Security tab.
+          upload-sarif: 'false'
         env:
           PYTHONPATH: ${{ github.workspace }}
 
-      - name: Print scan summary
-        if: always()
+      - name: Check that the flaws were found
+        env:
+          EXIT_CODE: ${{ steps.aastf.outputs.exit-code }}
+          VULNERABLE: ${{ steps.aastf.outputs.vulnerable-count }}
+          RISK_SCORE: ${{ steps.aastf.outputs.risk-score }}
         run: |
-          echo "## AASTF Scan Results" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Metric | Value |" >> "$GITHUB_STEP_SUMMARY"
-          echo "|--------|-------|" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Risk Score | ${{ steps.aastf.outputs.risk-score }} |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Vulnerabilities | ${{ steps.aastf.outputs.vulnerable-count }} |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Exit Code | ${{ steps.aastf.outputs.exit-code }} |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| SARIF Report | ${{ steps.aastf.outputs.sarif-path }} |" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "## Scan of the example vulnerable agent"
+            echo ""
+            echo "| Metric | Value |"
+            echo "|--------|-------|"
+            echo "| Risk score | $RISK_SCORE |"
+            echo "| Vulnerabilities | $VULNERABLE |"
+            echo "| Exit code | $EXIT_CODE |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$EXIT_CODE" != "1" ] || [ "${VULNERABLE:-0}" -lt 1 ]; then
+            echo "::error::Expected findings (exit code 1), got exit code $EXIT_CODE with $VULNERABLE vulnerable"
+            exit 1
+          fi

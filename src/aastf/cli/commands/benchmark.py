@@ -7,6 +7,7 @@ from pathlib import Path
 
 import typer
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 app = typer.Typer(no_args_is_help=True)
@@ -32,7 +33,7 @@ def benchmark_run(
     try:
         cfg = BenchmarkConfig.model_validate(raw)
     except Exception as e:
-        console.print(f"[red]Invalid config:[/red] {e}")
+        console.print(f"[red]Invalid config:[/red] {escape(str(e))}")
         raise typer.Exit(1) from None
 
     console.print(f"[bold]Starting benchmark[/bold] — {len(cfg.models)} models, "
