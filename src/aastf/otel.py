@@ -194,6 +194,9 @@ class OTelExporter:
         import json
         import urllib.request
 
+        from .netsec import validate_outbound_url
+
+        validate_outbound_url(endpoint)
         data = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(
             endpoint,

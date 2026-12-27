@@ -7,10 +7,39 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+---
+
+## [2.3.0] — 2026-12-27
+
 ### Added
 
 - AutoGen adapter: `--adapter autogen`, installed with `pip install "aastf[autogen]"`.
   Contributed by @champ18ion (#13).
+
+### Security
+
+- GitHub Action: inputs are passed to its scripts as environment variables. Before,
+  a value such as `extra-args` taken from a pull request title or branch name could
+  run commands in the workflow. If you use the action with such values, update it.
+- `OTelExporter.export_otlp(send=True)` refuses endpoints that are not http(s), like
+  the webhook and SARIF destinations already did.
+- Every action used by this repository's workflows and by the published action is
+  pinned to a commit, and release jobs get only the permissions they need.
+
+### Fixed
+
+- GitHub Action: the framework for the chosen adapter is now installed. Before, only
+  AASTF itself was, so a scan could end with "langchain-core is required" and exit
+  code 3.
+- GitHub Action: the Python set up by an earlier step is kept, so the agent's own
+  dependencies are found. Set `python-version` to choose another.
+- Error messages show text in square brackets, such as `pip install 'aastf[langgraph]'`.
+- The example workflow uploads its SARIF file from the right place.
+
+### Changed
+
+- `extra-args` of the GitHub Action is split like a shell would split it, but
+  variables, wildcards and commands in it are no longer expanded.
 
 ---
 

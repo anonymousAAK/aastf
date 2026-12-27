@@ -315,6 +315,12 @@ class TestExportOtlp:
         OTelExporter.export_otlp([], "http://localhost:4318")
         assert called["n"] == 0
 
+    def test_send_refuses_a_non_web_endpoint(self) -> None:
+        from aastf.netsec import UnsafeURLError
+
+        with pytest.raises(UnsafeURLError):
+            OTelExporter.export_otlp([], "file:///etc/passwd", send=True)
+
     def test_send_posts_payload(self, monkeypatch) -> None:
         import json
         import urllib.request

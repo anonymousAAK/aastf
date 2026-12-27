@@ -8,6 +8,6 @@ for Agentic Applications (ASI01-ASI10).
     aastf run myapp.agent:create_agent
 """
 
-__version__ = "2.2.0"
+__version__ = "2.3.0"
 __author__ = "AASTF Contributors"
 __license__ = "MIT"

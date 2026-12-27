@@ -8,7 +8,7 @@
 [![CI](https://github.com/anonymousAAK/aastf/actions/workflows/ci.yml/badge.svg)](https://github.com/anonymousAAK/aastf/actions)
 [![PyPI](https://img.shields.io/pypi/v/aastf?cacheBust=1)](https://pypi.org/project/aastf/)
 [![Downloads](https://img.shields.io/pypi/dm/aastf?cacheBust=1)](https://pypi.org/project/aastf/)
-[![Tests](https://img.shields.io/badge/tests-3125%20passed-brightgreen)](TESTING.md)
+[![Tests](https://img.shields.io/badge/tests-3144%20passed-brightgreen)](TESTING.md)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20296480.svg)](https://doi.org/10.5281/zenodo.20296480)
@@ -248,7 +248,7 @@ jobs:
       contents: read
       security-events: write   # needed to upload SARIF
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install AASTF
         run: pip install "aastf[langgraph]"
@@ -263,7 +263,7 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
 
       - name: Upload to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         if: always()
         with:
           sarif_file: aastf-results   # each run writes to its own subfolder
@@ -448,7 +448,7 @@ depth per framework.
 
 ## Test Results
 
-**3130 tests collected · 6 skipped · lint clean** (measured via
+**3149 tests collected · 6 skipped · lint clean** (measured via
 `pytest tests/ --collect-only -q` and a full `pytest` run; the collected count is
 verified by `tests/adversarial/test_h_docs.py`, which fails CI if this README
 drifts from the actual collected count).
