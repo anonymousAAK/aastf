@@ -5,6 +5,8 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
+    cooldown:
+      default-days: 7  # let a bad release be noticed before it is proposed here
     labels:
       - "dependencies"
     commit-message:
@@ -12,13 +14,30 @@ updates:
     open-pull-requests-limit: 10
 
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories:
+      - "/"
+      - "/.github/actions/*"
     schedule:
       interval: "weekly"
       day: "monday"
+    cooldown:
+      default-days: 7  # let a bad release be noticed before it is proposed here
     labels:
       - "dependencies"
       - "ci"
     commit-message:
       prefix: "ci"
     open-pull-requests-limit: 10
+
+  - package-ecosystem: "npm"
+    directory: "/packages/aastf-js"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    cooldown:
+      default-days: 7  # let a bad release be noticed before it is proposed here
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "deps"
+    open-pull-requests-limit: 5
