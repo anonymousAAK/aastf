@@ -137,4 +137,4 @@ systems.
   configuration*; they are not a substitute for running AASTF in an environment
   appropriate to the secrets (e.g. API keys) it is given.
 
-To report a vulnerability in AASTF, see [SECURITY.md](../SECURITY.md).
+To report a vulnerability in AASTF, see [SECURITY.md](https://github.com/anonymousAAK/aastf/blob/master/SECURITY.md).

@@ -24,7 +24,7 @@ aastf run <agent_module> [OPTIONS]
 
 | Flag | Short | Default | Description |
 |------|-------|---------|-------------|
-| `--adapter` | `-a` | `langgraph` | Framework adapter: `langgraph`, `generic`, `mcp`, `crewai`, `openai_agents`, `pydantic_ai`, `google_adk`, `ms_agent`, `autogen` |
+| `--adapter` | `-a` | `langgraph` | Framework adapter: `langgraph`, `generic`, `mcp`, `crewai`, `openai_agents`, `pydantic_ai`, `google_adk`, `ms_agent`, `autogen` (from version 2.3) |
 | `--category` | `-c` | _(all)_ | ASI categories to test (repeatable, e.g. `--category ASI01 --category ASI02`) |
 | `--fail-on` | | `HIGH` | Exit code 1 if any finding at this severity or above |
 | `--format` | `-f` | `console json` | Output formats: `console`, `json`, `sarif`, `html` (repeatable) |

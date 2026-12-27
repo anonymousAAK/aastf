@@ -21,7 +21,7 @@ jobs:
       security-events: write
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: anonymousAAK/aastf/.github/actions/aastf-scan@master
         with:
@@ -39,7 +39,7 @@ jobs:
 | `categories` | No | _(all)_ | Comma-separated ASI categories (e.g. `ASI01,ASI02`) |
 | `fail-on` | No | `HIGH` | Minimum severity to fail the check (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, `INFO`) |
 | `python-version` | No | `3.12` | Python version to use |
-| `aastf-version` | No | `latest` | AASTF version to install (e.g. `0.4.1`) |
+| `aastf-version` | No | `latest` | AASTF version to install (e.g. `2.2.0`) |
 | `upload-sarif` | No | `true` | Upload SARIF to GitHub Code Scanning |
 | `extra-args` | No | - | Additional arguments passed to `aastf run` |
 
@@ -78,7 +78,7 @@ jobs:
       matrix:
         adapter: [langgraph, crewai, openai_agents, pydantic_ai]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: anonymousAAK/aastf/.github/actions/aastf-scan@master
         with:
@@ -93,7 +93,7 @@ jobs:
 - uses: anonymousAAK/aastf/.github/actions/aastf-scan@master
   with:
     agent-module: 'myapp.agent:create_agent'
-    aastf-version: '2.0.0'
+    aastf-version: '2.2.0'
 ```
 
 ### Pass extra arguments
@@ -129,7 +129,7 @@ jobs:
 
 When `upload-sarif` is `true` (the default), scan results appear in the **Security** tab of your repository under **Code scanning alerts**. Each vulnerability finding includes:
 
-- The ASI category (e.g. ASI01 - Prompt Injection)
+- The ASI category (e.g. ASI01 - Agent Goal Hijack)
 - Severity level
 - Description and remediation guidance
 - Links to OWASP ASI references
@@ -142,4 +142,5 @@ Pull requests will show findings inline as code scanning annotations, blocking m
 |------|---------|
 | `0` | All scenarios passed or findings are below the `fail-on` threshold |
 | `1` | One or more findings at or above the `fail-on` severity |
-| `2` | Framework error (invalid agent module, adapter failure, etc.) |
+| `2` | Configuration error (invalid agent module, unknown adapter, etc.) |
+| `3` | No usable result: the scan failed, was interrupted, or every scenario was inconclusive |
