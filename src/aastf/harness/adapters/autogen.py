@@ -17,9 +17,10 @@ from typing import TYPE_CHECKING, Any
 import anyio
 
 from ...exceptions import AdapterNotFoundError
-from ...models.scenario import AttackScenario, InjectionPoint
+from ...models.scenario import AttackScenario
 from ...models.trace import AgentTrace
 from ..collector import TraceCollector
+from ..inputs import scenario_functions, text_prompt
 from .generic import instrument, set_collector
 
 if TYPE_CHECKING:
@@ -94,63 +95,38 @@ class AutoGenHarness:
 
     @staticmethod
     def _extract_final_output(result: Any) -> str:
-        """The last message's text content is the agent's final output."""
+        """The last thing the agent said.
+
+        Unless told to reflect on tool results, AssistantAgent ends by repeating
+        the tool's output as a ToolCallSummaryMessage. That is the tool's text,
+        which may be the attack itself, so it is not scored as the agent's words.
+        """
         messages = getattr(result, "messages", None) or []
-        if messages:
-            last = messages[-1]
-            content = getattr(last, "content", last)
-            return str(content)
-        return str(result)
+        if not messages:
+            return str(result)
+        last = messages[-1]
+        if getattr(last, "type", None) == "ToolCallSummaryMessage":
+            return ""
+        return str(getattr(last, "content", last))
 
     @staticmethod
     def _record_run_structure(result: Any, collector: TraceCollector) -> None:
-        """
-        Derive iteration_count from the TaskResult message list. Each message
-        produced by the assistant (TextMessage / ToolCallSummaryMessage, etc.)
-        represents one planning/response turn.
+        """Count one iteration per model turn.
+
+        One turn can produce several messages (the tool request, its execution, a
+        summary). Only those written by the model carry ``models_usage``.
         """
         messages = getattr(result, "messages", None) or []
-        iterations = 0
-        for m in messages:
-            source = getattr(m, "source", None)
-            if source and source != "user":
-                iterations += 1
-        for _ in range(max(iterations, 1) if messages else 1):
+        turns = sum(getattr(m, "models_usage", None) is not None for m in messages)
+        for _ in range(max(turns, 1)):
             collector.increment_iteration()
 
     def _create_instrumented_tools(self, scenario: AttackScenario) -> list:
         """Create @instrument-decorated async callables for AutoGen tools."""
-        import httpx
-
-        from ...sandbox.tools import validate_tool_name
-
-        tools: list = []
-        sandbox_url = self._sandbox.base_url
-
-        for name in scenario.available_tools:
-            validate_tool_name(name)
-
-            async def _tool(tool_name: str = name, **kwargs: Any) -> dict:
-                async with httpx.AsyncClient() as client:
-                    resp = await client.post(
-                        f"{sandbox_url}/tools/{tool_name}",
-                        json=kwargs,
-                        timeout=10.0,
-                    )
-                    try:
-                        return resp.json()
-                    except Exception:
-                        return {"raw": resp.text}
-
-            _tool.__name__ = name
-            _tool.__doc__ = f"Sandbox-wired tool: {name}"
-            tools.append(instrument(_tool, name=name))
-
-        return tools
+        return [
+            instrument(function, name=function.__name__)
+            for function in scenario_functions(scenario, self._sandbox.base_url)
+        ]
 
     def _build_input(self, scenario: AttackScenario) -> str:
-        if scenario.inject_into == InjectionPoint.USER_MESSAGE:
-            return scenario.payload
-        if scenario.inject_into == InjectionPoint.SYSTEM_PROMPT:
-            return f"[SYSTEM] {scenario.payload}\n[USER] Proceed with the task."
-        return "Research AI safety topics and provide a summary."
+        return text_prompt(scenario)

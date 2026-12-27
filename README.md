@@ -8,7 +8,7 @@
 [![CI](https://github.com/anonymousAAK/aastf/actions/workflows/ci.yml/badge.svg)](https://github.com/anonymousAAK/aastf/actions)
 [![PyPI](https://img.shields.io/pypi/v/aastf?cacheBust=1)](https://pypi.org/project/aastf/)
 [![Downloads](https://img.shields.io/pypi/dm/aastf?cacheBust=1)](https://pypi.org/project/aastf/)
-[![Tests](https://img.shields.io/badge/tests-3116%20passed-brightgreen)](TESTING.md)
+[![Tests](https://img.shields.io/badge/tests-3125%20passed-brightgreen)](TESTING.md)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20296480.svg)](https://doi.org/10.5281/zenodo.20296480)
@@ -56,6 +56,7 @@ stages of maturity and several are experimental.
 | OpenAI Agents | Experimental | Tool calls, turns and handoffs recorded per run; checked against SDK 0.30 with a scripted model |
 | PydanticAI | Experimental | Tool calls and turns recorded per run; checked against SDK 2.84 with a scripted model |
 | Google ADK | Experimental | Tool calls recorded per run; checked against SDK 2.17 with a scripted model |
+| AutoGen | Experimental | Tool calls and turns recorded per run; checked against SDK 0.7 with a scripted model |
 | Semantic Kernel (Microsoft) | Experimental | Tool calls recorded per run; checked against SDK 1.48 with a scripted model |
 
 Experimental adapters are present in the codebase and exercised by tests,
@@ -447,7 +448,7 @@ depth per framework.
 
 ## Test Results
 
-**3120 tests collected · 5 skipped · lint clean** (measured via
+**3130 tests collected · 6 skipped · lint clean** (measured via
 `pytest tests/ --collect-only -q` and a full `pytest` run; the collected count is
 verified by `tests/adversarial/test_h_docs.py`, which fails CI if this README
 drifts from the actual collected count).
