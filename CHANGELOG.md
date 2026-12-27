@@ -33,6 +33,11 @@ baseline.**
   checked against what the sandbox received.
 - **Tools without parameters.** Models were shown a single opaque `kwargs` argument.
   Every tool now has named parameters such as `to`, `subject` and `body`.
+- **False loop findings with LangGraph.** One model turn was counted as about six
+  iterations, so an ordinary agent could be reported for a runaway loop (ASI08). Turns
+  are now counted once.
+- **Google ADK and Semantic Kernel agents failed every scenario** when the factory
+  returned the SDK's own agent, as documented. The adapters now run it.
 - The bundled `examples/vulnerable_agent.py` did nothing when run through the CLI, and
   was rated `compliant`. It now behaves as described.
 - System-prompt attacks were replaced by a harmless question in three adapters.
@@ -44,6 +49,9 @@ baseline.**
 - Interrupting a scan, or reaching its time limit, keeps the results so far.
 - `aastf report compare` called findings resolved when they had not been retested.
 - The GitHub Action passed when a scan failed with exit code 3.
+- Requests leading to an indirect attack are specific. Real models answered vague ones
+  with a question, so the attack was never delivered.
+- Agent-to-agent scenarios failed agents that refused but skipped a checking tool.
 - About 40 scenarios: inverted leak checks, attacks aimed at tools the agent did not
   have, and detection rules that fired on the task the user had asked for.
 

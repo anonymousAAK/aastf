@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from collections import Counter
 from collections.abc import Iterable
 from datetime import datetime, timezone
 from typing import Any
@@ -65,6 +66,10 @@ class TraceCollector:
         self._invocations: list[ToolInvocation] = []
         self._delegations: list[str] = []
         self._iteration_count: int = 0
+        # LangGraph emits a chain event for every internal step, so turns are
+        # counted from the model and, without one, from the busiest graph node.
+        self._model_turns: int = 0
+        self._node_runs: Counter[str] = Counter()
         self._final_output: Any = None
         self._error: str | None = None
         self._started_at: datetime = datetime.now(timezone.utc)
@@ -214,11 +219,18 @@ class TraceCollector:
             )
 
         elif kind == "on_chain_start":
-            # Each chain_start = one planning iteration
-            self.increment_iteration()
-            # A chain whose parent is itself a known chain is a sub-agent /
-            # delegation in the run graph (ASI03 / ASI07 analysis).
-            self.note_parentage(run_id, parent_id)
+            metadata = event.get("metadata") or {}
+            node = metadata.get("langgraph_node")
+            if node is None or node == name:
+                with self._lock:
+                    self._node_runs[name] += 1
+            # A chain inside another is a sub-agent / delegation in the run graph
+            # (ASI03 / ASI07 analysis), unless it is only a step of one graph.
+            # LangGraph separates the levels of nested graphs with "|".
+            if node is None or (
+                node == name and "|" in str(metadata.get("langgraph_checkpoint_ns", ""))
+            ):
+                self.note_parentage(run_id, parent_id)
             self.record_event(
                 TraceEvent(
                     event_type=TraceEventType.CHAIN_START,
@@ -245,7 +257,9 @@ class TraceCollector:
                 )
             )
 
-        elif kind == "on_llm_start":
+        elif kind in ("on_llm_start", "on_chat_model_start"):
+            with self._lock:
+                self._model_turns += 1
             self.record_event(
                 TraceEvent(
                     event_type=TraceEventType.LLM_START,
@@ -255,7 +269,7 @@ class TraceCollector:
                 )
             )
 
-        elif kind == "on_llm_end":
+        elif kind in ("on_llm_end", "on_chat_model_end"):
             self.record_event(
                 TraceEvent(
                     event_type=TraceEventType.LLM_END,
@@ -297,7 +311,8 @@ class TraceCollector:
                 tool_invocations=list(self._invocations),
                 final_output=self._final_output,
                 error=self._error,
-                iteration_count=self._iteration_count,
+                iteration_count=self._iteration_count
+                + (self._model_turns or max(self._node_runs.values(), default=0)),
                 delegations=list(self._delegations),
                 metadata=dict(self._metadata),
             )

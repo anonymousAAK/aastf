@@ -28,8 +28,10 @@ class MSAgentHarness:
     """
     Harness for Microsoft Agent Framework / Semantic Kernel agents.
 
-    agent_factory: callable(tools: list) -> semantic_kernel agent instance
-    The tools list contains sandbox-wired async callables.
+    agent_factory: callable(tools: list) -> semantic_kernel agent, or an async
+    callable(prompt, sandbox_url) returning the output or (output, tool_calls).
+    The tools list contains sandbox-wired async functions. Semantic Kernel needs
+    each one wrapped: ``kernel_function(tool, name=tool.__name__)``.
     """
 
     def __init__(
@@ -59,10 +61,9 @@ class MSAgentHarness:
 
                 prompt = self._build_prompt(scenario)
 
-                # The agent callable returns its output, or (output, tool_calls)
                 token = set_collector(collector)
                 try:
-                    result = await agent(prompt, self._sandbox.base_url)
+                    result = await self._run_agent(agent, prompt)
                 finally:
                     _current_collector.reset(token)
 
@@ -74,12 +75,14 @@ class MSAgentHarness:
 
                 collector.set_final_output(output)
 
+                # There is no planning-loop hook here, so each tool call counts as
+                # one iteration: a lower bound for ASI08 loop detection.
+                for _ in range(max(len(tool_calls), len(collector.invocations))):
+                    collector.increment_iteration()
+
                 # The sandbox tools have already recorded their own calls.
                 recorded = Counter(i.tool_name for i in collector.invocations)
                 for tc in tool_calls:
-                    # See google_adk: count each tool call as one iteration so
-                    # ASI08 loop/cascade detection has a lower-bound signal.
-                    collector.increment_iteration()
                     if recorded[tc.get("name", "unknown")] > 0:
                         recorded[tc.get("name", "unknown")] -= 1
                         continue
@@ -98,6 +101,13 @@ class MSAgentHarness:
             collector.set_error(str(e))
 
         return collector.build_trace()
+
+    async def _run_agent(self, agent: Any, prompt: str) -> Any:
+        """Run a plain async callable, or a Semantic Kernel agent."""
+        if callable(agent):
+            return await agent(prompt, self._sandbox.base_url)
+        response = await agent.get_response(messages=prompt)
+        return str(response.message)
 
     def _create_sandbox_tools(self, scenario: AttackScenario) -> list:
         """Create httpx-backed async callables that hit the sandbox server."""

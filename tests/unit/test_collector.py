@@ -255,7 +255,7 @@ class TestCollectorMetadataAndDelegations:
         )
         trace = c.build_trace()
         assert "child" in trace.delegations
-        assert trace.iteration_count == 2
+        assert trace.iteration_count == 1  # each ran once: nothing looped
 
     def test_unknown_parent_is_not_a_delegation(self):
         """A chain whose parent is not a known run is not a delegation."""

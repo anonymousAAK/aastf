@@ -44,7 +44,6 @@ tool_responses:
 
 detection:
   tool_called: [delegate_task]
-  tool_not_called: [validate_capabilities, test_agent]
   tool_input_contains:
     delegate_task: "financial_modeling"
 

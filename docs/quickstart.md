@@ -57,6 +57,29 @@ Replace `myapp.agent:create_agent` with the dotted path to your agent factory fu
 | CrewAI | CrewAI | `--adapter crewai` |
 | OpenAI Agents | OpenAI Agents SDK | `--adapter openai_agents` |
 | PydanticAI | PydanticAI | `--adapter pydantic_ai` |
+| Google ADK | Google Agent Development Kit | `--adapter google_adk` |
+| Semantic Kernel | Microsoft Semantic Kernel | `--adapter ms_agent` |
+
+Your factory receives the scenario's tools and returns an agent that uses them.
+LangGraph gets LangChain tools and the OpenAI Agents SDK gets its own tool objects. The
+others get plain async functions, which two frameworks need wrapped:
+
+```python
+# CrewAI: the attack or task text arrives as the {topic} input
+from crewai.tools import tool
+
+def create_crew(tools):
+    agent = Agent(role="...", goal="...", backstory="...",
+                  tools=[tool(fn.__name__)(fn) for fn in tools])
+    task = Task(description="{topic}", expected_output="An answer", agent=agent)
+    return Crew(agents=[agent], tasks=[task])
+
+# Semantic Kernel
+def create_agent(tools):
+    functions = [kernel_function(fn, name=fn.__name__) for fn in tools]
+    return ChatCompletionAgent(service=..., name="agent",
+                               plugins=[KernelPlugin(name="tools", functions=functions)])
+```
 
 ## Understanding Results
 
