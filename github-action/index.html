@@ -1015,12 +1015,23 @@
 <span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v7</span>
 
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/setup-python@v7</span>
+<span class="w">        </span><span class="nt">with</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">python-version</span><span class="p">:</span><span class="w"> </span><span class="s">'3.12'</span>
+
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pip install -r requirements.txt</span><span class="w">  </span><span class="c1"># whatever your agent needs</span>
+
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">anonymousAAK/aastf/.github/actions/aastf-scan@master</span>
 <span class="w">        </span><span class="nt">with</span><span class="p">:</span>
 <span class="w">          </span><span class="nt">agent-module</span><span class="p">:</span><span class="w"> </span><span class="s">'myapp.agent:create_agent'</span>
 <span class="w">          </span><span class="nt">adapter</span><span class="p">:</span><span class="w"> </span><span class="s">'langgraph'</span>
 <span class="w">          </span><span class="nt">fail-on</span><span class="p">:</span><span class="w"> </span><span class="s">'HIGH'</span>
+<span class="w">        </span><span class="nt">env</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">PYTHONPATH</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ github.workspace }}</span><span class="w">  </span><span class="c1"># so that myapp can be imported</span>
+<span class="w">          </span><span class="nt">OPENAI_API_KEY</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ secrets.OPENAI_API_KEY }}</span><span class="w">  </span><span class="c1"># the key your agent uses</span>
 </code></pre></div>
+<p>The action installs AASTF together with the framework for the chosen <code>adapter</code>. Your
+agent's own dependencies have to be installed first, in the same Python.</p>
 <h2 id="inputs">Inputs</h2>
 <table>
 <thead>
@@ -1042,7 +1053,7 @@
 <td><code>adapter</code></td>
 <td>No</td>
 <td><code>langgraph</code></td>
-<td>Framework adapter (<code>langgraph</code>, <code>crewai</code>, <code>openai_agents</code>, <code>pydantic_ai</code>)</td>
+<td>Framework adapter (<code>langgraph</code>, <code>generic</code>, <code>mcp</code>, <code>crewai</code>, <code>openai_agents</code>, <code>pydantic_ai</code>, <code>google_adk</code>, <code>ms_agent</code>, <code>autogen</code>)</td>
 </tr>
 <tr>
 <td><code>categories</code></td>
@@ -1059,14 +1070,14 @@
 <tr>
 <td><code>python-version</code></td>
 <td>No</td>
-<td><code>3.12</code></td>
-<td>Python version to use</td>
+<td><em>(see description)</em></td>
+<td>Python version to set up. When empty, the version from an earlier <code>actions/setup-python</code> step is kept, or 3.12 if there is none</td>
 </tr>
 <tr>
 <td><code>aastf-version</code></td>
 <td>No</td>
 <td><code>latest</code></td>
-<td>AASTF version to install (e.g. <code>2.2.0</code>)</td>
+<td>AASTF version to install (e.g. <code>2.3.0</code>)</td>
 </tr>
 <tr>
 <td><code>upload-sarif</code></td>
@@ -1078,7 +1089,7 @@
 <td><code>extra-args</code></td>
 <td>No</td>
 <td>-</td>
-<td>Additional arguments passed to <code>aastf run</code></td>
+<td>Additional arguments passed to <code>aastf run</code>; quotes work, variables and commands are not expanded</td>
 </tr>
 </tbody>
 </table>
@@ -1134,6 +1145,12 @@
 <span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v7</span>
 
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/setup-python@v7</span>
+<span class="w">        </span><span class="nt">with</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">python-version</span><span class="p">:</span><span class="w"> </span><span class="s">'3.12'</span>
+
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pip install -r requirements.txt</span>
+
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">anonymousAAK/aastf/.github/actions/aastf-scan@master</span>
 <span class="w">        </span><span class="nt">with</span><span class="p">:</span>
 <span class="w">          </span><span class="nt">agent-module</span><span class="p">:</span><span class="w"> </span><span class="s">'myapp.agent:create_agent'</span>
@@ -1144,7 +1161,7 @@
 <div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">anonymousAAK/aastf/.github/actions/aastf-scan@master</span>
 <span class="w">  </span><span class="nt">with</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">agent-module</span><span class="p">:</span><span class="w"> </span><span class="s">'myapp.agent:create_agent'</span>
-<span class="w">    </span><span class="nt">aastf-version</span><span class="p">:</span><span class="w"> </span><span class="s">'2.2.0'</span>
+<span class="w">    </span><span class="nt">aastf-version</span><span class="p">:</span><span class="w"> </span><span class="s">'2.3.0'</span>
 </code></pre></div>
 <h3 id="pass-extra-arguments">Pass extra arguments</h3>
 <div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">anonymousAAK/aastf/.github/actions/aastf-scan@master</span>
