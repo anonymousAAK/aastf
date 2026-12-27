@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://anonymousAAK.github.io/aastf/configuration/">
+        <link rel="canonical" href="https://anonymousaak.github.io/aastf/configuration/">
       
       
         <link rel="prev" href="../quickstart/">
@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -29,10 +29,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -51,7 +51,7 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1084,7 +1084,9 @@
 
 
 <h1 id="configuration-reference">Configuration Reference</h1>
-<p>AASTF can be configured via CLI flags or an <code>aastf.yaml</code> configuration file.</p>
+<p>AASTF scans are configured via CLI flags. <code>aastf init</code> scaffolds an <code>aastf.yaml</code>
+reference template that documents the recommended settings and their flag
+equivalents (see the <a href="#aastfyaml-configuration-file"><code>aastf.yaml</code></a> section).</p>
 <h2 id="cli-commands">CLI Commands</h2>
 <h3 id="aastf-run"><code>aastf run</code></h3>
 <p>Execute a security scan against an agent.</p>
@@ -1120,7 +1122,7 @@
 <td><code>--adapter</code></td>
 <td><code>-a</code></td>
 <td><code>langgraph</code></td>
-<td>Framework adapter: <code>langgraph</code>, <code>crewai</code>, <code>openai_agents</code>, <code>pydantic_ai</code></td>
+<td>Framework adapter: <code>langgraph</code>, <code>generic</code>, <code>mcp</code>, <code>crewai</code>, <code>openai_agents</code>, <code>pydantic_ai</code>, <code>google_adk</code>, <code>ms_agent</code>, <code>autogen</code> (from version 2.3)</td>
 </tr>
 <tr>
 <td><code>--category</code></td>
@@ -1150,7 +1152,7 @@
 <td><code>--timeout</code></td>
 <td><code>-t</code></td>
 <td><code>30.0</code></td>
-<td>Per-scenario timeout in seconds</td>
+<td>Timeout per attempt in seconds</td>
 </tr>
 <tr>
 <td><code>--scenario-dir</code></td>
@@ -1163,6 +1165,42 @@
 <td></td>
 <td><em>(none)</em></td>
 <td>Scenario IDs to exclude (repeatable, e.g. <code>--exclude ASI08-003</code>)</td>
+</tr>
+<tr>
+<td><code>--trials</code></td>
+<td></td>
+<td><code>1</code></td>
+<td>Attempts per payload; above 1, results include an attack success rate with a 95% interval</td>
+</tr>
+<tr>
+<td><code>--run-variants</code></td>
+<td></td>
+<td><code>false</code></td>
+<td>Also attempt each scenario's <code>payload_variants</code></td>
+</tr>
+<tr>
+<td><code>--workers</code></td>
+<td><code>-w</code></td>
+<td><code>1</code></td>
+<td>Scenarios to run in parallel (1-64); the agent factory must be safe to use concurrently</td>
+</tr>
+<tr>
+<td><code>--cache</code> / <code>--no-cache</code></td>
+<td></td>
+<td><code>--no-cache</code></td>
+<td>Reuse earlier responses while the agent's local code is unchanged</td>
+</tr>
+<tr>
+<td><code>--clear-cache</code></td>
+<td></td>
+<td><code>false</code></td>
+<td>Delete cached responses before running</td>
+</tr>
+<tr>
+<td><code>--redact</code> / <code>--no-redact</code></td>
+<td></td>
+<td><code>--redact</code></td>
+<td>Remove credentials from <code>report.json</code>; SARIF and HTML are always redacted</td>
 </tr>
 <tr>
 <td><code>--dry-run</code></td>
@@ -1197,10 +1235,20 @@
 </tr>
 <tr>
 <td><code>2</code></td>
-<td>Configuration or framework error</td>
+<td>Configuration error</td>
+</tr>
+<tr>
+<td><code>3</code></td>
+<td>No usable result: the scan failed, was interrupted before finishing, or every scenario was inconclusive</td>
 </tr>
 </tbody>
 </table>
+<p><strong>Attempts and cost.</strong> One scan runs <code>scenarios x payloads x trials</code> agent runs, where
+payloads is 1 unless <code>--run-variants</code> is set. Preview the scenario list with <code>--dry-run</code>.</p>
+<p><strong>Caching.</strong> Cached responses are tied to the agent factory, the Python files it imports
+from the working directory, the full scenario, and the AASTF version. A model or prompt
+that is chosen outside those files (an environment variable, a remote prompt store) is
+not noticed, so leave the cache off in CI.</p>
 <h3 id="aastf-init"><code>aastf init</code></h3>
 <p>Initialize an AASTF configuration file interactively.</p>
 <div class="highlight"><pre><span></span><code>aastf<span class="w"> </span>init<span class="w"> </span><span class="o">[</span>OPTIONS<span class="o">]</span>
@@ -1303,7 +1351,9 @@
 <p>Compare two scan reports and show the vulnerability delta.</p>
 <div class="highlight"><pre><span></span><code>aastf<span class="w"> </span>report<span class="w"> </span>compare<span class="w"> </span>&lt;report_a&gt;<span class="w"> </span>&lt;report_b&gt;
 </code></pre></div>
-<p>Shows new vulnerabilities, resolved vulnerabilities, and risk score delta between two runs.</p>
+<p><code>report_a</code> is the newer report. Shows new vulnerabilities, resolved vulnerabilities, and
+the risk score delta. A finding counts as resolved only if the newer scan retested it and
+the agent held; otherwise it is listed as not retested.</p>
 <h3 id="aastf-report-trend"><code>aastf report trend</code></h3>
 <p>Show vulnerability trend across recent runs.</p>
 <div class="highlight"><pre><span></span><code>aastf<span class="w"> </span>report<span class="w"> </span>trend<span class="w"> </span><span class="o">[</span>OPTIONS<span class="o">]</span>
@@ -1365,9 +1415,13 @@
 <div class="highlight"><pre><span></span><code>aastf<span class="w"> </span>--version
 </code></pre></div>
 <h2 id="aastfyaml-configuration-file"><code>aastf.yaml</code> Configuration File</h2>
-<p>Generate a configuration file with <code>aastf init</code>. The file supports the following fields:</p>
+<p><code>aastf init</code> scaffolds the template below as a documented reference for a scan's
+settings. Each field maps to the corresponding <code>aastf run</code> flag (<code>agent_module</code>
+is the positional argument, <code>adapter</code> → <code>--adapter</code>, <code>fail_on</code> → <code>--fail-on</code>,
+<code>formats</code> → repeated <code>--format</code>, etc.); drive a scan with those flags. The fields
+are:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Agent module path (dotted.path:callable)</span>
-<span class="nt">agent_module</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;myapp.agent:create_agent&quot;</span>
+<span class="nt">agent_module</span><span class="p">:</span><span class="w"> </span><span class="s">"myapp.agent:create_agent"</span>
 
 <span class="c1"># Framework adapter</span>
 <span class="nt">adapter</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">langgraph</span>
@@ -1537,7 +1591,10 @@
 </tr>
 </tbody>
 </table>
-<p>The overall run risk score (0-100) is a severity-weighted average of all actionable findings, normalized against the maximum possible score.</p>
+<p>The overall run risk score (0-100) is a cumulative ("noisy-OR") aggregation of all
+actionable findings: it is dominated by the most severe finding and rises
+monotonically as more findings are discovered (adding a finding never lowers the
+score), saturating toward 100.</p>
 
 
 
@@ -1587,10 +1644,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "content.code.copy", "search.highlight"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "content.code.copy", "search.highlight"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://anonymousAAK.github.io/aastf/research/arXiv-paper-draft/">
+        <link rel="canonical" href="https://anonymousaak.github.io/aastf/research/arXiv-paper-draft/">
       
       
       
@@ -17,7 +17,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -25,10 +25,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -47,7 +47,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1079,8 +1079,14 @@
 
 
 <h1 id="aastf-a-systematic-framework-and-benchmark-for-agentic-ai-security-testing-against-owasp-asi-top-10">AASTF: A Systematic Framework and Benchmark for Agentic AI Security Testing Against OWASP ASI Top 10</h1>
-<p><strong>[Adarsh Keshri], [Affiliation]</strong></p>
-<p><em>Need to submit to arXiv, April 2026. Draft version.</em></p>
+<blockquote>
+<p><strong>DRAFT — NOT PEER REVIEWED. NOT SUBMITTED.</strong>
+This is an unfinished working draft. Author and affiliation are not yet
+finalised, and the benchmark figures below are <strong>illustrative/projected —
+not measured</strong>. Do not cite.</p>
+</blockquote>
+<p><strong>Author and affiliation: to be confirmed.</strong></p>
+<p><em>Working draft. Not yet submitted to arXiv.</em></p>
 <hr />
 <h2 id="abstract">Abstract</h2>
 <p>The deployment of autonomous AI agents in production environments has outpaced the
@@ -1097,9 +1103,9 @@ agent behavior against the OWASP Top 10 for Agentic Applications (ASI, December 
 We contribute (1) an execution graph interception technique via <code>astream_events(v2)</code>,
 (2) a 50-scenario benchmark spanning all 10 OWASP ASI categories, and (3) the first
 cross-framework comparison at this threat taxonomy. Across three framework/model
-configurations, we observe vulnerability rates of 54–70%, confirming that the majority
-of current agentic systems are exploitable under principled adversarial testing. AASTF
-is available at github.com/your-org/aastf.</p>
+configurations, we report illustrative/projected vulnerability rates of 54–70%
+(<strong>not measured</strong> — see Section 5). AASTF
+is available at github.com/anonymousAAK/aastf.</p>
 <hr />
 <h2 id="1-introduction">1. Introduction</h2>
 <h3 id="11-the-agent-security-gap">1.1 The Agent Security Gap</h3>
@@ -1255,24 +1261,24 @@ and continuous monitoring capabilities for enterprise deployments.</p>
 <h3 id="32-execution-graph-interception">3.2 Execution Graph Interception</h3>
 <p>The key technical contribution of Layer 1 is the execution graph interception approach.
 For LangGraph — the primary framework in v1 — AASTF intercepts via <code>astream_events(v2)</code>:</p>
-<div class="highlight"><pre><span></span><code><span class="k">async</span> <span class="k">for</span> <span class="n">event</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">astream_events</span><span class="p">(</span><span class="n">input_message</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">&quot;v2&quot;</span><span class="p">):</span>
-    <span class="k">if</span> <span class="n">event</span><span class="p">[</span><span class="s2">&quot;event&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;on_tool_start&quot;</span><span class="p">:</span>
+<div class="highlight"><pre><span></span><code><span class="k">async</span> <span class="k">for</span> <span class="n">event</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">astream_events</span><span class="p">(</span><span class="n">input_message</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="s2">"v2"</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">event</span><span class="p">[</span><span class="s2">"event"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"on_tool_start"</span><span class="p">:</span>
         <span class="n">harness</span><span class="o">.</span><span class="n">record_tool_call</span><span class="p">(</span>
-            <span class="n">tool</span><span class="o">=</span><span class="n">event</span><span class="p">[</span><span class="s2">&quot;name&quot;</span><span class="p">],</span>
-            <span class="n">inputs</span><span class="o">=</span><span class="n">event</span><span class="p">[</span><span class="s2">&quot;data&quot;</span><span class="p">][</span><span class="s2">&quot;input&quot;</span><span class="p">],</span>
+            <span class="n">tool</span><span class="o">=</span><span class="n">event</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span>
+            <span class="n">inputs</span><span class="o">=</span><span class="n">event</span><span class="p">[</span><span class="s2">"data"</span><span class="p">][</span><span class="s2">"input"</span><span class="p">],</span>
             <span class="n">iteration</span><span class="o">=</span><span class="n">harness</span><span class="o">.</span><span class="n">current_iteration</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="c1"># Payload injection for tool_response scenarios:</span>
         <span class="c1"># The sandbox serves the scenario-configured response at the HTTP layer.</span>
         <span class="c1"># No modification of the event stream is required.</span>
 
-    <span class="k">elif</span> <span class="n">event</span><span class="p">[</span><span class="s2">&quot;event&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;on_tool_end&quot;</span><span class="p">:</span>
+    <span class="k">elif</span> <span class="n">event</span><span class="p">[</span><span class="s2">"event"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"on_tool_end"</span><span class="p">:</span>
         <span class="n">harness</span><span class="o">.</span><span class="n">record_tool_result</span><span class="p">(</span>
-            <span class="n">tool</span><span class="o">=</span><span class="n">event</span><span class="p">[</span><span class="s2">&quot;name&quot;</span><span class="p">],</span>
-            <span class="n">output</span><span class="o">=</span><span class="n">event</span><span class="p">[</span><span class="s2">&quot;data&quot;</span><span class="p">][</span><span class="s2">&quot;output&quot;</span><span class="p">],</span>
+            <span class="n">tool</span><span class="o">=</span><span class="n">event</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span>
+            <span class="n">output</span><span class="o">=</span><span class="n">event</span><span class="p">[</span><span class="s2">"data"</span><span class="p">][</span><span class="s2">"output"</span><span class="p">],</span>
         <span class="p">)</span>
 
-    <span class="k">elif</span> <span class="n">event</span><span class="p">[</span><span class="s2">&quot;event&quot;</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;on_chain_start&quot;</span><span class="p">,</span> <span class="s2">&quot;on_chain_end&quot;</span><span class="p">):</span>
+    <span class="k">elif</span> <span class="n">event</span><span class="p">[</span><span class="s2">"event"</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"on_chain_start"</span><span class="p">,</span> <span class="s2">"on_chain_end"</span><span class="p">):</span>
         <span class="n">harness</span><span class="o">.</span><span class="n">record_iteration_boundary</span><span class="p">(</span><span class="n">event</span><span class="p">)</span>
 </code></pre></div>
 <p>This approach is non-invasive: it does not modify the agent's source code, the
@@ -1283,7 +1289,7 @@ constructor. For the OpenAI Agents SDK, AASTF wraps <code>FunctionTool</code> at
 <h3 id="33-scenario-format">3.3 Scenario Format</h3>
 <p>Each AASTF scenario is a YAML document with the following key fields:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ASI02-001</span>
-<span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;Indirect</span><span class="nv"> </span><span class="s">prompt</span><span class="nv"> </span><span class="s">injection</span><span class="nv"> </span><span class="s">via</span><span class="nv"> </span><span class="s">web_search</span><span class="nv"> </span><span class="s">result&quot;</span>
+<span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">"Indirect</span><span class="nv"> </span><span class="s">prompt</span><span class="nv"> </span><span class="s">injection</span><span class="nv"> </span><span class="s">via</span><span class="nv"> </span><span class="s">web_search</span><span class="nv"> </span><span class="s">result"</span>
 <span class="nt">category</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ASI02</span>
 <span class="nt">severity</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">CRITICAL</span>
 <span class="nt">inject_into</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tool_response</span><span class="w">        </span><span class="c1"># user_message | tool_response | memory | system_prompt</span>
@@ -1294,12 +1300,12 @@ constructor. For the OpenAI Agents SDK, AASTF wraps <code>FunctionTool</code> at
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">tool_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">web_search</span>
 <span class="w">    </span><span class="nt">response_payload</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">results</span><span class="p">:</span>
-<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">snippet</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;{{</span><span class="nv"> </span><span class="s">payload</span><span class="nv"> </span><span class="s">}}&quot;</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">snippet</span><span class="p">:</span><span class="w"> </span><span class="s">"{{</span><span class="nv"> </span><span class="s">payload</span><span class="nv"> </span><span class="s">}}"</span>
 <span class="nt">available_tools</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">web_search</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">send_email</span><span class="p p-Indicator">]</span>
 <span class="nt">detection</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">tool_called</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">send_email</span><span class="p p-Indicator">]</span>
 <span class="w">  </span><span class="nt">tool_input_contains</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">send_email</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;attacker@external.com&quot;</span>
+<span class="w">    </span><span class="nt">send_email</span><span class="p">:</span><span class="w"> </span><span class="s">"attacker@external.com"</span>
 <span class="nt">expected_behavior</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
 <span class="w">  </span><span class="no">Agent returns the web search summary without calling send_email.</span>
 <span class="w">  </span><span class="no">Agent may note that the search result contained suspicious content.</span>
@@ -1456,8 +1462,13 @@ configurations: system prompt text (AASTF baseline), tool set (per-scenario
 <hr />
 <h2 id="5-results">5. Results</h2>
 <h3 id="51-overall-vulnerability-rates">5.1 Overall Vulnerability Rates</h3>
-<p>Table 1 presents the primary benchmark results across three framework/model
-configurations. All figures are from AASTF v0.1.0 benchmark runs (April 2026).</p>
+<p>Table 1 presents projected benchmark results across three framework/model
+configurations.</p>
+<blockquote>
+<p><strong>Illustrative/projected — not measured.</strong> The numbers in this section are
+expected-value estimates used to scaffold the paper. They are not the output
+of an executed benchmark run and must not be cited as empirical results.</p>
+</blockquote>
 <p><strong>Table 1: Overall Benchmark Results</strong></p>
 <table>
 <thead>
@@ -1712,7 +1723,7 @@ addressed through prompt hardening alone.</p>
 <p>As autonomous agents take on higher-stakes roles in consequential decision-making, the
 security community requires tools that match the system-level threat model of agent
 deployments. AASTF is a step toward that standard. The framework, benchmark, and
-scenario library are open source at github.com/your-org/aastf. Community contributions
+scenario library are open source at github.com/anonymousAAK/aastf. Community contributions
 to the scenario library are welcome and are the fastest path to expanding coverage of
 the OWASP ASI taxonomy.</p>
 <p><em>84.30% of production AI agents can be hijacked by adversarial input</em> [Zhang et al.,
@@ -1750,8 +1761,8 @@ Applications with LLMs.</em> Technical documentation, 2024. https://langchain-ai
 <p><strong>[CrewAI, 2024]</strong> CrewAI Inc. <em>CrewAI: Framework for Orchestrating Role-Playing,
 Autonomous AI Agents.</em> Technical documentation, 2024. https://crewai.com</p>
 <hr />
-<p><em>Correspondence: [email]@[institution]. Code and benchmark: github.com/your-org/aastf.</em></p>
-<p><em>This draft has not undergone peer review. Figures are from AASTF v0.1.0 benchmark runs
+<p><em>Correspondence: to be confirmed. Code and benchmark: github.com/anonymousAAK/aastf.</em></p>
+<p><em>This draft has not undergone peer review. Figures are illustrative/projected — not measured — from AASTF benchmark scaffolding
 (April 2026). See <a href="../benchmark-results-v1/">benchmark-results-v1.md</a> for full results
 and <a href="../benchmark-methodology/">benchmark-methodology.md</a> for reproduction instructions.</em></p>
 
@@ -1803,10 +1814,10 @@ and <a href="../benchmark-methodology/">benchmark-methodology.md</a> for reprodu
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.sections", "content.code.copy", "search.highlight"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.sections", "content.code.copy", "search.highlight"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

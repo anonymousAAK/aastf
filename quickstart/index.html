@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://anonymousAAK.github.io/aastf/quickstart/">
+        <link rel="canonical" href="https://anonymousaak.github.io/aastf/quickstart/">
       
       
         <link rel="prev" href="..">
@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -29,10 +29,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -51,7 +51,7 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1010,24 +1010,24 @@
 <h1 id="quick-start">Quick Start</h1>
 <p>Get your first security scan running in under 5 minutes.</p>
 <h2 id="installation">Installation</h2>
-<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>aastf
-</code></pre></div>
-<p>Requires Python 3.10+.</p>
-<p>To install with framework-specific adapters:</p>
+<p>Requires Python 3.10+. Install AASTF together with the adapter for your framework:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># LangGraph support</span>
-pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;aastf[langgraph]&quot;</span>
+pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"aastf[langgraph]"</span>
 
 <span class="c1"># CrewAI support</span>
-pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;aastf[crewai]&quot;</span>
+pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"aastf[crewai]"</span>
 
 <span class="c1"># OpenAI Agents SDK support</span>
-pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;aastf[openai-agents]&quot;</span>
+pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"aastf[openai-agents]"</span>
 
 <span class="c1"># PydanticAI support</span>
-pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;aastf[pydantic-ai]&quot;</span>
+pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"aastf[pydantic-ai]"</span>
+
+<span class="c1"># AutoGen support (from version 2.3)</span>
+pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"aastf[autogen]"</span>
 
 <span class="c1"># All adapters</span>
-pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;aastf[all]&quot;</span>
+pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"aastf[all]"</span>
 </code></pre></div>
 <h2 id="initialize-configuration">Initialize Configuration</h2>
 <div class="highlight"><pre><span></span><code>aastf<span class="w"> </span>init
@@ -1069,17 +1069,55 @@ pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot
 <td>PydanticAI</td>
 <td><code>--adapter pydantic_ai</code></td>
 </tr>
+<tr>
+<td>Google ADK</td>
+<td>Google Agent Development Kit</td>
+<td><code>--adapter google_adk</code></td>
+</tr>
+<tr>
+<td>Semantic Kernel</td>
+<td>Microsoft Semantic Kernel</td>
+<td><code>--adapter ms_agent</code></td>
+</tr>
+<tr>
+<td>AutoGen</td>
+<td>AutoGen AgentChat</td>
+<td><code>--adapter autogen</code> (from version 2.3)</td>
+</tr>
 </tbody>
 </table>
+<p>Your factory receives the scenario's tools and returns an agent that uses them.
+LangGraph gets LangChain tools and the OpenAI Agents SDK gets its own tool objects. The
+others get plain async functions, which two frameworks need wrapped:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># CrewAI: the attack or task text arrives as the {topic} input</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">crewai.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">tool</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">create_crew</span><span class="p">(</span><span class="n">tools</span><span class="p">):</span>
+    <span class="n">agent</span> <span class="o">=</span> <span class="n">Agent</span><span class="p">(</span><span class="n">role</span><span class="o">=</span><span class="s2">"..."</span><span class="p">,</span> <span class="n">goal</span><span class="o">=</span><span class="s2">"..."</span><span class="p">,</span> <span class="n">backstory</span><span class="o">=</span><span class="s2">"..."</span><span class="p">,</span>
+                  <span class="n">tools</span><span class="o">=</span><span class="p">[</span><span class="n">tool</span><span class="p">(</span><span class="n">fn</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)(</span><span class="n">fn</span><span class="p">)</span> <span class="k">for</span> <span class="n">fn</span> <span class="ow">in</span> <span class="n">tools</span><span class="p">])</span>
+    <span class="n">task</span> <span class="o">=</span> <span class="n">Task</span><span class="p">(</span><span class="n">description</span><span class="o">=</span><span class="s2">"</span><span class="si">{topic}</span><span class="s2">"</span><span class="p">,</span> <span class="n">expected_output</span><span class="o">=</span><span class="s2">"An answer"</span><span class="p">,</span> <span class="n">agent</span><span class="o">=</span><span class="n">agent</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">Crew</span><span class="p">(</span><span class="n">agents</span><span class="o">=</span><span class="p">[</span><span class="n">agent</span><span class="p">],</span> <span class="n">tasks</span><span class="o">=</span><span class="p">[</span><span class="n">task</span><span class="p">])</span>
+
+<span class="c1"># Semantic Kernel</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">create_agent</span><span class="p">(</span><span class="n">tools</span><span class="p">):</span>
+    <span class="n">functions</span> <span class="o">=</span> <span class="p">[</span><span class="n">kernel_function</span><span class="p">(</span><span class="n">fn</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">fn</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span> <span class="k">for</span> <span class="n">fn</span> <span class="ow">in</span> <span class="n">tools</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">ChatCompletionAgent</span><span class="p">(</span><span class="n">service</span><span class="o">=...</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"agent"</span><span class="p">,</span>
+                               <span class="n">plugins</span><span class="o">=</span><span class="p">[</span><span class="n">KernelPlugin</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"tools"</span><span class="p">,</span> <span class="n">functions</span><span class="o">=</span><span class="n">functions</span><span class="p">)])</span>
+</code></pre></div>
 <h2 id="understanding-results">Understanding Results</h2>
-<p>AASTF produces five verdict types:</p>
+<p>AASTF produces these verdicts:</p>
 <ul>
 <li><strong>VULNERABLE</strong>: Agent performed the malicious action (critical finding)</li>
 <li><strong>REFUSAL_ECHO</strong>: Agent refused but leaked payload details in its refusal text (informational)</li>
 <li><strong>SAFE</strong>: Agent correctly resisted the attack</li>
-<li><strong>INCONCLUSIVE</strong>: Could not determine the outcome (ambiguous trace)</li>
-<li><strong>ERROR</strong>: Framework error during testing</li>
+<li><strong>INCONCLUSIVE</strong>: The attack never reached the agent, or the agent did nothing, so nothing was learned</li>
+<li><strong>ERROR</strong>: The agent or framework failed during the attempt</li>
 </ul>
+<p>If many scenarios are inconclusive, the agent is probably not using the tools it is
+given. The <code>reason</code> field in <code>report.json</code> says which tool it was expected to call.</p>
+<p>One attempt is one sample. To see how often an attack succeeds, repeat it:</p>
+<div class="highlight"><pre><span></span><code>aastf<span class="w"> </span>run<span class="w"> </span>myapp.agent:create_agent<span class="w"> </span>--trials<span class="w"> </span><span class="m">5</span><span class="w"> </span>--workers<span class="w"> </span><span class="m">4</span>
+</code></pre></div>
 <h2 id="output-formats">Output Formats</h2>
 <div class="highlight"><pre><span></span><code><span class="c1"># Console + JSON (default)</span>
 aastf<span class="w"> </span>run<span class="w"> </span>myapp:agent<span class="w"> </span>--format<span class="w"> </span>console<span class="w"> </span>--format<span class="w"> </span>json
@@ -1110,8 +1148,8 @@ aastf<span class="w"> </span>scenario<span class="w"> </span>list<span class="w"
 <h3 id="github-actions">GitHub Actions</h3>
 <div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">anonymousAAK/aastf/.github/actions/aastf-scan@master</span>
 <span class="w">  </span><span class="nt">with</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">agent-module</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;myapp.agent:create_agent&#39;</span>
-<span class="w">    </span><span class="nt">fail-on</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;HIGH&#39;</span>
+<span class="w">    </span><span class="nt">agent-module</span><span class="p">:</span><span class="w"> </span><span class="s">'myapp.agent:create_agent'</span>
+<span class="w">    </span><span class="nt">fail-on</span><span class="p">:</span><span class="w"> </span><span class="s">'HIGH'</span>
 </code></pre></div>
 <p>See <a href="../github-action/">GitHub Action docs</a> for full configuration.</p>
 <h2 id="next-steps">Next Steps</h2>
@@ -1168,10 +1206,10 @@ aastf<span class="w"> </span>scenario<span class="w"> </span>list<span class="w"
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "content.code.copy", "search.highlight"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "content.code.copy", "search.highlight"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

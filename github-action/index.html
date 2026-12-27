@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://anonymousAAK.github.io/aastf/github-action/">
+        <link rel="canonical" href="https://anonymousaak.github.io/aastf/github-action/">
       
       
         <link rel="prev" href="../configuration/">
@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -29,10 +29,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -51,7 +51,7 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1013,13 +1013,13 @@
 <span class="w">      </span><span class="nt">security-events</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">write</span>
 <span class="w">      </span><span class="nt">contents</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">read</span>
 <span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v4</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v7</span>
 
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">anonymousAAK/aastf/.github/actions/aastf-scan@master</span>
 <span class="w">        </span><span class="nt">with</span><span class="p">:</span>
-<span class="w">          </span><span class="nt">agent-module</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;myapp.agent:create_agent&#39;</span>
-<span class="w">          </span><span class="nt">adapter</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;langgraph&#39;</span>
-<span class="w">          </span><span class="nt">fail-on</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;HIGH&#39;</span>
+<span class="w">          </span><span class="nt">agent-module</span><span class="p">:</span><span class="w"> </span><span class="s">'myapp.agent:create_agent'</span>
+<span class="w">          </span><span class="nt">adapter</span><span class="p">:</span><span class="w"> </span><span class="s">'langgraph'</span>
+<span class="w">          </span><span class="nt">fail-on</span><span class="p">:</span><span class="w"> </span><span class="s">'HIGH'</span>
 </code></pre></div>
 <h2 id="inputs">Inputs</h2>
 <table>
@@ -1066,7 +1066,7 @@
 <td><code>aastf-version</code></td>
 <td>No</td>
 <td><code>latest</code></td>
-<td>AASTF version to install (e.g. <code>0.4.1</code>)</td>
+<td>AASTF version to install (e.g. <code>2.2.0</code>)</td>
 </tr>
 <tr>
 <td><code>upload-sarif</code></td>
@@ -1109,7 +1109,7 @@
 </tr>
 <tr>
 <td><code>exit-code</code></td>
-<td>AASTF exit code: <code>0</code> = safe, <code>1</code> = findings above threshold, <code>2</code> = error</td>
+<td>AASTF exit code: <code>0</code> = safe, <code>1</code> = findings above threshold, <code>2</code> = configuration error, <code>3</code> = no usable result</td>
 </tr>
 </tbody>
 </table>
@@ -1117,9 +1117,9 @@
 <h3 id="test-specific-asi-categories">Test specific ASI categories</h3>
 <div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">anonymousAAK/aastf/.github/actions/aastf-scan@master</span>
 <span class="w">  </span><span class="nt">with</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">agent-module</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;myapp.agent:create_agent&#39;</span>
-<span class="w">    </span><span class="nt">categories</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;ASI01,ASI03,ASI05&#39;</span>
-<span class="w">    </span><span class="nt">fail-on</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;MEDIUM&#39;</span>
+<span class="w">    </span><span class="nt">agent-module</span><span class="p">:</span><span class="w"> </span><span class="s">'myapp.agent:create_agent'</span>
+<span class="w">    </span><span class="nt">categories</span><span class="p">:</span><span class="w"> </span><span class="s">'ASI01,ASI03,ASI05'</span>
+<span class="w">    </span><span class="nt">fail-on</span><span class="p">:</span><span class="w"> </span><span class="s">'MEDIUM'</span>
 </code></pre></div>
 <h3 id="matrix-strategy-across-multiple-adapters">Matrix strategy across multiple adapters</h3>
 <div class="highlight"><pre><span></span><code><span class="nt">jobs</span><span class="p">:</span>
@@ -1132,32 +1132,32 @@
 <span class="w">      </span><span class="nt">matrix</span><span class="p">:</span>
 <span class="w">        </span><span class="nt">adapter</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">langgraph</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">crewai</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">openai_agents</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">pydantic_ai</span><span class="p p-Indicator">]</span>
 <span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v4</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v7</span>
 
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">anonymousAAK/aastf/.github/actions/aastf-scan@master</span>
 <span class="w">        </span><span class="nt">with</span><span class="p">:</span>
-<span class="w">          </span><span class="nt">agent-module</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;myapp.agent:create_agent&#39;</span>
+<span class="w">          </span><span class="nt">agent-module</span><span class="p">:</span><span class="w"> </span><span class="s">'myapp.agent:create_agent'</span>
 <span class="w">          </span><span class="nt">adapter</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ matrix.adapter }}</span>
-<span class="w">          </span><span class="nt">fail-on</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;HIGH&#39;</span>
+<span class="w">          </span><span class="nt">fail-on</span><span class="p">:</span><span class="w"> </span><span class="s">'HIGH'</span>
 </code></pre></div>
 <h3 id="pin-a-specific-aastf-version">Pin a specific AASTF version</h3>
 <div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">anonymousAAK/aastf/.github/actions/aastf-scan@master</span>
 <span class="w">  </span><span class="nt">with</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">agent-module</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;myapp.agent:create_agent&#39;</span>
-<span class="w">    </span><span class="nt">aastf-version</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;0.4.1&#39;</span>
+<span class="w">    </span><span class="nt">agent-module</span><span class="p">:</span><span class="w"> </span><span class="s">'myapp.agent:create_agent'</span>
+<span class="w">    </span><span class="nt">aastf-version</span><span class="p">:</span><span class="w"> </span><span class="s">'2.2.0'</span>
 </code></pre></div>
 <h3 id="pass-extra-arguments">Pass extra arguments</h3>
 <div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">anonymousAAK/aastf/.github/actions/aastf-scan@master</span>
 <span class="w">  </span><span class="nt">with</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">agent-module</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;myapp.agent:create_agent&#39;</span>
-<span class="w">    </span><span class="nt">extra-args</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;--timeout</span><span class="nv"> </span><span class="s">60</span><span class="nv"> </span><span class="s">--exclude</span><span class="nv"> </span><span class="s">ASI07-001</span><span class="nv"> </span><span class="s">--exclude</span><span class="nv"> </span><span class="s">ASI07-002&#39;</span>
+<span class="w">    </span><span class="nt">agent-module</span><span class="p">:</span><span class="w"> </span><span class="s">'myapp.agent:create_agent'</span>
+<span class="w">    </span><span class="nt">extra-args</span><span class="p">:</span><span class="w"> </span><span class="s">'--timeout</span><span class="nv"> </span><span class="s">60</span><span class="nv"> </span><span class="s">--exclude</span><span class="nv"> </span><span class="s">ASI07-001</span><span class="nv"> </span><span class="s">--exclude</span><span class="nv"> </span><span class="s">ASI07-002'</span>
 </code></pre></div>
 <h3 id="use-outputs-in-subsequent-steps">Use outputs in subsequent steps</h3>
 <div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">anonymousAAK/aastf/.github/actions/aastf-scan@master</span>
 <span class="w">  </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">scan</span>
 
 <span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Comment on PR</span>
-<span class="w">  </span><span class="nt">if</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">always() &amp;&amp; github.event_name == &#39;pull_request&#39;</span>
+<span class="w">  </span><span class="nt">if</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">always() &amp;&amp; github.event_name == 'pull_request'</span>
 <span class="w">  </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/github-script@v7</span>
 <span class="w">  </span><span class="nt">with</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">script</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
@@ -1172,7 +1172,7 @@
 <h2 id="how-sarif-shows-up-in-github">How SARIF Shows Up in GitHub</h2>
 <p>When <code>upload-sarif</code> is <code>true</code> (the default), scan results appear in the <strong>Security</strong> tab of your repository under <strong>Code scanning alerts</strong>. Each vulnerability finding includes:</p>
 <ul>
-<li>The ASI category (e.g. ASI01 - Prompt Injection)</li>
+<li>The ASI category (e.g. ASI01 - Agent Goal Hijack)</li>
 <li>Severity level</li>
 <li>Description and remediation guidance</li>
 <li>Links to OWASP ASI references</li>
@@ -1197,7 +1197,11 @@
 </tr>
 <tr>
 <td><code>2</code></td>
-<td>Framework error (invalid agent module, adapter failure, etc.)</td>
+<td>Configuration error (invalid agent module, unknown adapter, etc.)</td>
+</tr>
+<tr>
+<td><code>3</code></td>
+<td>No usable result: the scan failed, was interrupted, or every scenario was inconclusive</td>
 </tr>
 </tbody>
 </table>
@@ -1250,10 +1254,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "content.code.copy", "search.highlight"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "content.code.copy", "search.highlight"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>
