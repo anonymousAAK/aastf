@@ -24,6 +24,7 @@ _ADAPTERS: dict[str, tuple[str, str]] = {
     "mcp": ("aastf.harness.adapters.mcp", "MCPHarness"),
     "google_adk": ("aastf.harness.adapters.google_adk", "GoogleADKHarness"),
     "ms_agent": ("aastf.harness.adapters.ms_agent", "MSAgentHarness"),
+    "autogen": ("aastf.harness.adapters.autogen", "AutoGenHarness"),
 }
 
 

@@ -305,7 +305,7 @@ class Runner:
         # Adapter dispatch lives in harness.factory so the isolation worker can
         # rebuild the identical harness out-of-process. Adapters supported:
         # langgraph, crewai, openai_agents, pydantic_ai, generic, mcp,
-        # google_adk, ms_agent.
+        # google_adk, ms_agent, autogen.
         return build_harness(
             self._config.adapter,
             self._load_agent_factory(),

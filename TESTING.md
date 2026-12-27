@@ -1,6 +1,6 @@
 # AASTF -- Test Results
 
-**3121 tests -- 3116 passed -- 5 skipped -- 0 failures -- lint clean (ruff)**
+**3131 tests -- 3125 passed -- 6 skipped -- 0 failures -- lint clean (ruff)**
 
 Last verified: December 2026 -- Python 3.10+ -- pytest 8.x
 
@@ -10,10 +10,10 @@ Last verified: December 2026 -- Python 3.10+ -- pytest 8.x
 
 | Metric | Value |
 |--------|-------|
-| Total tests | 3121 |
-| Passing | 3116 |
+| Total tests | 3131 |
+| Passing | 3125 |
 | Failures | 0 |
-| Skipped | 5 |
+| Skipped | 6 |
 | Ruff lint | Clean |
 
 ---
@@ -25,7 +25,7 @@ The test suite covers every module in the framework:
 | Area | Modules |
 |------|---------|
 | Core | scoring, runner, harness, synthesizer, scenario_quality, converters |
-| Adapters (7) | langgraph, crewai, openai_agents, pydantic_ai, mcp, google_adk, ms_agent |
+| Adapters (8) | langgraph, crewai, openai_agents, pydantic_ai, mcp, google_adk, ms_agent, autogen |
 | Compliance | EU AI Act evidence packs, Singapore IMDA, NIST AI RMF |
 | Scenarios | 141 built-in (ASI, MCP, CVE, MAS, A2A prefixes) |
 | v0.9.0 features | fault_injection, blast_radius, mitre (ATT&CK mapping), chaos |

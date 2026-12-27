@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- AutoGen adapter: `--adapter autogen`, installed with `pip install "aastf[autogen]"`.
+  Contributed by @champ18ion (#13).
+
+---
+
 ## [2.2.0] — 2026-12-26
 
 This release makes scan results trustworthy. Many built-in attacks were never
